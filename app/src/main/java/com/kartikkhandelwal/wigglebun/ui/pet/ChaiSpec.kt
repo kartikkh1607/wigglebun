@@ -81,4 +81,6 @@ internal val ChaiSpec = PetSpec(
     sleepZAnchorLeft = Offset(29f, 36f),
     // HEAD sits on the lip.
     accessoryAnchors = AccessorySpecs.DefaultAnchors + (AccessorySlot.HEAD to AccessoryAnchor(Offset(100f, 48f), scale = 1.1f)),
+    // Its tap chirps and sigh (B2): a warm clay cup: a touch lower than Bun
+    voice = 0.93f,
 )
