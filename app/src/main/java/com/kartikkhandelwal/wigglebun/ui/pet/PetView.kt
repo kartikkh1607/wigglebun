@@ -275,13 +275,13 @@ internal fun PetMoodMomentsPreview(spec: PetSpec = PetSpecs.Bun) {
     }
 }
 
-/** The celebrations (A7), each at its most telling moment: double hop, spin (mid-turn), wave (arm out), big hop. */
+/** The celebrations (A7), each at its most telling moment: double hop, spin (a quarter of the way round), wave (arm out), big hop. */
 @Preview(name = "Celebrations", widthDp = 420)
 @Composable
 internal fun PetCelebrationsPreview(spec: PetSpec = PetSpecs.Bun) {
     val frames = listOf(
         Celebration.DoubleHop to 0.3f,
-        Celebration.Spin to 0.55f,
+        Celebration.Spin to 0.44f,
         Celebration.Wave to 0.25f,
         Celebration.BigHop to 0.55f,
     )
