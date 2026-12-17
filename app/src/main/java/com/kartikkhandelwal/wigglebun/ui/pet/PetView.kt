@@ -101,10 +101,14 @@ fun PetView(
 
     val motion = remember { PetMotion() }
     val currentMood by rememberUpdatedState(mood)
+    val currentPosed by rememberUpdatedState(pose != null)
+    val currentActions by rememberUpdatedState(spec.idleActions)
     if (animated) {
         LaunchedEffect(motion) {
             // One callback instance for the whole loop, so no per-frame lambda allocation.
-            val onFrame: (Long) -> Unit = { nanos -> motion.step(nanos, currentMood, currentMood.spec()) }
+            val onFrame: (Long) -> Unit = { nanos ->
+                motion.step(nanos, currentMood, currentMood.spec(), currentActions, currentPosed)
+            }
             while (true) {
                 withFrameNanos(onFrame)
             }
@@ -163,6 +167,55 @@ private fun rememberPetGeometry(spec: PetSpec): PetGeometry {
             density = Density(1f),
         )
         PetGeometry(spec, sleepZLarge = measureZ(24f), sleepZSmall = measureZ(16f))
+    }
+}
+
+/**
+ * One still frame of [action], [progress] of the way through, on a pet in [mood] (screenshots of
+ * what the idle actions look like; the app plays them through [PetView]'s frame loop).
+ */
+@Composable
+internal fun PetIdleFrame(spec: PetSpec, mood: Mood, action: IdleAction, progress: Float, modifier: Modifier = Modifier) {
+    val geometry = rememberPetGeometry(spec)
+    val motion = remember(action, progress) { PetMotion().apply { showIdleFrame(action, progress) } }
+    val moodSpec = mood.spec()
+    Canvas(modifier) {
+        drawPet(
+            geometry = geometry,
+            spec = spec,
+            mood = moodSpec,
+            energy = mood.previewEnergy(),
+            leanDeg = moodSpec.leanDeg,
+            motion = motion,
+            still = true,
+            sleepZSide = SleepZSide.RIGHT,
+        )
+    }
+}
+
+/** Each idle action this pet can do, at its most visible moment, in the mood it plays in. */
+@Preview(name = "Idle actions", widthDp = 420)
+@Composable
+internal fun PetIdleActionsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames = listOf(
+        Triple(IdleAction.LookLeft, Mood.HAPPY, 0.5f),
+        Triple(IdleAction.LookRight, Mood.HAPPY, 0.5f),
+        Triple(IdleAction.EarTwitch, Mood.HAPPY, 0.1f),
+        Triple(IdleAction.Hop, Mood.HAPPY, 0.33f),
+        Triple(IdleAction.Yawn, Mood.TIRED, 0.5f),
+        Triple(IdleAction.BackRub, Mood.STIFF, 0.25f),
+    ).filter { it.first in spec.idleActions }
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { (action, mood, progress) ->
+                PetIdleFrame(spec, mood, action, progress, Modifier.size(120.dp, 126.dp))
+            }
+        }
     }
 }
 

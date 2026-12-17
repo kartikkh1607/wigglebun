@@ -17,6 +17,16 @@ data class OvalSpec(
     val rotationDeg: Float = 0f,
 )
 
+/**
+ * An ear the pet can twitch while idle: [silhouetteOval] (in [PetSpec.silhouetteOvals]) and
+ * [innerOval] (in [PetSpec.earsInner]) turn [degrees] about [pivot], the ear's root on the head.
+ */
+@Immutable
+data class EarTwitchSpec(val silhouetteOval: Int, val innerOval: Int, val pivot: Offset, val degrees: Float)
+
+/** What every pet can do while idle; flicking an ear needs ears ([PetSpec.earTwitch]). */
+val CommonIdleActions: Set<IdleAction> = IdleAction.entries.toSet() - IdleAction.EarTwitch
+
 /** Which side of the head the sleeping z's float on. */
 enum class SleepZSide { RIGHT, LEFT }
 
@@ -107,6 +117,10 @@ data class PetSpec(
     val sleepZAnchorLeft: Offset,
     /** Where each accessory slot sits on this pet (AccessorySpecs); only HEAD differs between pets. */
     val accessoryAnchors: Map<AccessorySlot, AccessoryAnchor> = AccessorySpecs.DefaultAnchors,
+    /** The small things this pet does while idle ([IdleAction], [PetMotion]). */
+    val idleActions: Set<IdleAction> = CommonIdleActions,
+    /** The ear an [IdleAction.EarTwitch] flicks; null for a pet without ears. */
+    val earTwitch: EarTwitchSpec? = null,
 ) {
     fun fillTop(energy: Float): Float = fillTopFull + (1f - energy.coerceIn(0f, 1f)) * fillRange
 }

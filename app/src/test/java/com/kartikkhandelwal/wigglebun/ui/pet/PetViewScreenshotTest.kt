@@ -66,6 +66,22 @@ class PetViewScreenshotTest {
         composeRule.onRoot().captureRoboImage("pet_all_poses.png")
     }
 
+    /** Each idle action at its most visible moment, for every pet (A4). */
+    @Test fun idleActionsBun() = captureIdle(PetSpecs.Bun, "bun")
+
+    @Test fun idleActionsPip() = captureIdle(PetSpecs.Pip, "pip")
+
+    @Test fun idleActionsToast() = captureIdle(PetSpecs.Toast, "toast")
+
+    @Test fun idleActionsNimbus() = captureIdle(PetSpecs.Nimbus, "nimbus")
+
+    private fun captureIdle(spec: PetSpec, name: String) {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) { PetIdleActionsPreview(spec) }
+        }
+        composeRule.onRoot().captureRoboImage("pet_idle_actions_$name.png")
+    }
+
     /** Bun's poses on the collection pets: every arm must stay visible (M8). */
     @Test fun allPosesPip() = capturePoses(PetSpecs.Pip, "pip")
 
