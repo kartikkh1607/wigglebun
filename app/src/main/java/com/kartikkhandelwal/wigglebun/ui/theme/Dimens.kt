@@ -385,6 +385,8 @@ object Dimens {
         // The ring: a 300 dp box, soft disc r138, track r130, stroke 12
         val RingSize = 300.dp
         val RingStroke = 12.dp
+        /** How far the ring grows in its one pulse when a step ends. */
+        const val RingPulseScale = 1.06f
         const val RingRadiusFraction = 130f / 300f
         const val DiscRadiusFraction = 138f / 300f
         /** The pet's width in the ring (166 of 300). */

@@ -63,10 +63,13 @@ class BreakSessionViewModel @Inject constructor(
     private var startEnergy: Float? = null
     private var completing = false
 
+    /** The last step a pop was sent for; the first step starts without one. */
+    private var announcedStep = 0
+
     private val _state = MutableStateFlow(sessionUiState(type, null, timer, elapsed.nowMillis(), result, nextPet))
     val state: StateFlow<BreakSessionUiState> = _state.asStateFlow()
 
-    /** Start and celebration feedback, played once by the route ([ConsumeFeel]). */
+    /** Start, step and celebration feedback, played once by the route ([ConsumeFeel]). */
     private val feelEvents = FeelEvents()
     val feel = feelEvents.flow
 
@@ -160,6 +163,13 @@ class BreakSessionViewModel @Inject constructor(
 
     private fun publish(now: Long = elapsed.nowMillis()) {
         timer = timer.advance(now)
+        // One pop per step change, however it came (time up, Next, or a pause that found the time
+        // up), never per tick. Steps the walk ran through in the background are announced once,
+        // when the screen looks again.
+        if (timer.stepIndex > announcedStep) {
+            announcedStep = timer.stepIndex
+            if (result == null) feelEvents.send(FeelEvent.StepChanged(timer.stepIndex))
+        }
         val energy = startEnergy
         // The pet waits for its starting energy, so it never flashes at the wrong colour first.
         _state.value = sessionUiState(type, if (energy == null) null else pet, timer, now, result, nextPet, energy ?: SESSION_START_ENERGY)
