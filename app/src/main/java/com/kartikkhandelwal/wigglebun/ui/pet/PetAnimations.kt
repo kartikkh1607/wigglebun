@@ -1,6 +1,8 @@
 package com.kartikkhandelwal.wigglebun.ui.pet
 
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
@@ -27,11 +29,19 @@ private const val IDLE_MIN_GAP_SEC = 15f
 private const val IDLE_MAX_GAP_SEC = 40f
 /** How far the eyes move when the pet looks aside, in viewBox units. */
 private const val LOOK_X = 6.5f
+/** A hop when a break is done on Home: between the idle hop and the celebration's. */
+private const val REACTION_HOP_HEIGHT = 13f
 /** The idle hop is a smaller version of the celebration's. */
 private const val IDLE_HOP_HEIGHT = 9f
 /** A back rub wiggles this far either way (degrees about the feet) and moves the arms this far. */
 private const val RUB_DEG = 3f
 private const val RUB_ARMS = 3f
+/** How far the eyes go when the pet looks at something on screen ([PetMotion.step]'s lookAt), viewBox units. */
+private const val GAZE_X = 6.5f
+private const val GAZE_Y = 4f
+/** How fast the eyes follow a look target (per second; about 150 ms to get there). */
+private const val GAZE_SPEED = 14f
+
 /** A yawn stretches the body a little taller at its widest. */
 private const val YAWN_STRETCH = 0.035f
 
@@ -103,6 +113,17 @@ internal class PetMotion(private val random: Random = Random) {
     var lookX = 0f
         private set
 
+    /** Where the eyes look because something on screen has the pet's attention (eased), viewBox units. */
+    var gazeX = 0f
+        private set
+    var gazeY = 0f
+        private set
+
+    /** The eyes' offset as drawn: a look target wins over an idle glance. */
+    val eyeDx: Float get() = if (gazing) gazeX else lookX + gazeX
+    val eyeDy: Float get() = gazeY
+    private var gazing = false
+
     /** The ears are flicked (the pet's twitched silhouette is drawn). */
     var earTwitch = false
         private set
@@ -137,6 +158,8 @@ internal class PetMotion(private val random: Random = Random) {
     private var nextIdleAt = 0L
     private var idleStartedAt = -1L
     private var lastIdleAction: IdleAction? = null
+    private var hopRequested = false
+    private var reactionHopAt = -1L
 
     /** 0 → 1 → 0 over one breath, eased (cosine). */
     val breath: Float get() = 0.5f - 0.5f * cos(TWO_PI * breathPhase)
@@ -144,6 +167,8 @@ internal class PetMotion(private val random: Random = Random) {
     /**
      * @param petActions the idle actions this pet can do ([PetSpec.idleActions]).
      * @param posed a break-session pose is shown: no idle actions while the pet is doing a move.
+     * @param lookAt where something has the pet's attention, as a direction (-1..1 each way, y down),
+     *   or [Offset.Unspecified]: the eyes ease there and back.
      */
     fun step(
         nanos: Long,
@@ -151,6 +176,7 @@ internal class PetMotion(private val random: Random = Random) {
         spec: MoodSpec,
         petActions: Set<IdleAction> = emptySet(),
         posed: Boolean = false,
+        lookAt: Offset = Offset.Unspecified,
     ) {
         if (lastNanos < 0) {
             lastNanos = nanos
@@ -179,6 +205,11 @@ internal class PetMotion(private val random: Random = Random) {
         }
         celebrateSec = if (celebrateStartedAt >= 0) (nanos - celebrateStartedAt) / NANOS_PER_SEC else -1f
         stepIdle(nanos, mood, petActions, posed)
+        stepGaze(dt, lookAt, posed)
+        if (hopRequested) {
+            hopRequested = false
+            reactionHopAt = nanos
+        }
         stepJump()
 
         loopSec = ((nanos - startNanos) / NANOS_PER_SEC) % 3600f
@@ -230,6 +261,21 @@ internal class PetMotion(private val random: Random = Random) {
         if (t >= 1f) endIdle() else applyIdle(action, t)
     }
 
+    /** The eyes follow [lookAt] (eased); with none they drift back to the middle. Not during a pose. */
+    private fun stepGaze(dt: Float, lookAt: Offset, posed: Boolean) {
+        gazing = lookAt.isSpecified && !posed
+        val targetX = if (gazing) GAZE_X * lookAt.x.coerceIn(-1f, 1f) else 0f
+        val targetY = if (gazing) GAZE_Y * lookAt.y.coerceIn(-1f, 1f) else 0f
+        val ease = min(1f, dt * GAZE_SPEED)
+        gazeX += (targetX - gazeX) * ease
+        gazeY += (targetY - gazeY) * ease
+    }
+
+    /** One little hop on the next frame (Home: a break card was marked done). Ignored while celebrating. */
+    fun requestHop() {
+        hopRequested = true
+    }
+
     private fun endIdle() {
         idleAction = null
         idleStartedAt = -1L
@@ -263,6 +309,16 @@ internal class PetMotion(private val random: Random = Random) {
         }
     }
 
+    /** Preview and screenshot frames: eyes already on [lookAt], and [hopSec] into a reaction hop (or standing). */
+    fun showReactionFrame(lookAt: Offset, hopSec: Float = -1f) {
+        gazing = lookAt.isSpecified
+        if (gazing) {
+            gazeX = GAZE_X * lookAt.x.coerceIn(-1f, 1f)
+            gazeY = GAZE_Y * lookAt.y.coerceIn(-1f, 1f)
+        }
+        hop(hopSec, REACTION_HOP_HEIGHT)
+    }
+
     /** Preview and screenshot frames: the pet [t] of the way through [action], with no frame loop. */
     fun showIdleFrame(action: IdleAction, t: Float) {
         idleAction = action
@@ -282,6 +338,14 @@ internal class PetMotion(private val random: Random = Random) {
         if (u >= 0f) {
             hop(u, HOP_HEIGHT)
             return
+        }
+        if (reactionHopAt >= 0) {
+            val r = (lastNanos - reactionHopAt) / NANOS_PER_SEC
+            if (r < HOP_SEC) {
+                hop(r, REACTION_HOP_HEIGHT)
+                return
+            }
+            reactionHopAt = -1L
         }
         val idle = idleAction
         if (idle == IdleAction.Hop && idleStartedAt >= 0) {
