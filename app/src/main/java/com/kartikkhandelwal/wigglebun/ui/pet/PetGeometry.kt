@@ -40,9 +40,13 @@ internal class PetGeometry(
         }
     }
 
-    /** Indexed by [FeetPose.ordinal]. */
+    /**
+     * Indexed by [FeetPose.ordinal]. The pose frames were drawn for feet at x 80 / 120; a pet whose
+     * feet stand elsewhere (Comet's, under its lower points) gets them moved out by the same amount.
+     */
     val feet: List<Path> = FeetPose.entries.map { pose ->
-        if (pose == FeetPose.Standing) feetStanding else PoseLayers.feet[pose]?.let(::ovals) ?: feetStanding
+        if (pose == FeetPose.Standing) feetStanding
+        else PoseLayers.feet[pose]?.let { ovals(poseFeetOvals(spec, it)) } ?: feetStanding
     }
     val earsInner: Path = ovals(spec.earsInner)
 
@@ -109,6 +113,10 @@ internal class PetGeometry(
     /** Sprig's leaves, one path each, so each can wilt on its own side. */
     val leaves: List<Path> = spec.leaves?.leaves?.map { ovals(listOf(it)) }.orEmpty()
 
+    /** Comet's tail, and one four-point sparkle (centred on 0, 0) for its celebration. */
+    val tail: Path? = spec.tail?.let { parse(it.path) }
+    val sparkle: Path? = spec.tail?.let { parse(SPARKLE) }
+
     /** Ember's flame core. */
     val flameCore: Path? = spec.flame?.let { parse(it.path) }
 
@@ -121,6 +129,8 @@ internal class PetGeometry(
     val mouthStroke = Stroke(width = 3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
     internal companion object {
+        /** A four-point twinkle, 18 viewBox units across, centred on (0, 0). */
+        const val SPARKLE = "M0 -9 Q1.5 -1.5 9 0 Q1.5 1.5 0 9 Q-1.5 1.5 -9 0 Q-1.5 -1.5 0 -9 Z"
         private const val YAWN_MOUTH_DROP = 4f
         private const val YAWN_MOUTH_RX = 5f
         private const val YAWN_MOUTH_RY = 6.5f
@@ -141,6 +151,15 @@ internal class PetGeometry(
          * A pose's ovals for [spec]: a side without its own layer keeps the pet's resting arm;
          * [offset] moves the pose's own ovals (mirrored for the right arm).
          */
+        /** Pose feet (left, right) moved by how far the pet's own standing feet sit from x 80 / 120. */
+        fun poseFeetOvals(spec: PetSpec, feet: List<OvalSpec>): List<OvalSpec> {
+            val dx = (spec.feet.firstOrNull()?.cx ?: BUN_LEFT_FOOT_X) - BUN_LEFT_FOOT_X
+            if (dx == 0f || feet.size != 2) return feet
+            return listOf(feet[0].copy(cx = feet[0].cx + dx), feet[1].copy(cx = feet[1].cx - dx))
+        }
+
+        private const val BUN_LEFT_FOOT_X = 80f
+
         fun poseArmOvals(spec: PetSpec, arms: PoseArms, offset: Offset?): List<OvalSpec> {
             fun List<OvalSpec>.moved(dx: Float): List<OvalSpec> =
                 if (offset == null) this else map { it.copy(cx = it.cx + dx, cy = it.cy + offset.y) }

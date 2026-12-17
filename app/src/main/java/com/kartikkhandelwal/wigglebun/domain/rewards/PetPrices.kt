@@ -17,6 +17,7 @@ object PetPrices {
         PetId.CHAI -> 450
         PetId.EMBER -> null
         PetId.SPRIG -> 600
+        PetId.COMET -> 800
     }
 
     /** One unlock row per pet: the UNIQUE ledger key means a pet can never be paid for twice. */

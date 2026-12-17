@@ -75,9 +75,11 @@ class PetSpecTest {
 
     @Test
     fun collectionPetsShareBunsSystem() {
-        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember, PetSpecs.Sprig).forEach { pet ->
+        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember, PetSpecs.Sprig, PetSpecs.Comet).forEach { pet ->
             assertEquals(bun.fillTop(0.55f), pet.fillTop(0.55f), 0.01f)
-            assertEquals(bun.feet, pet.feet)
+            // Same ground line for every pet; only Comet stands its feet further out, under its points.
+            assertEquals(bun.feet.map { it.cy }, pet.feet.map { it.cy })
+            if (pet != PetSpecs.Comet) assertEquals(bun.feet, pet.feet)
             assertEquals(bun.eyeLeft, pet.eyeLeft)
             assertEquals(bun.mouthAnchor, pet.mouthAnchor)
             assertEquals(bun.pivot, pet.pivot)
@@ -182,5 +184,26 @@ class PetSpecTest {
         assertTrue(leaves.wiltDeg > 0f)
         assertTrue(sprig.bodyColor != PetGrey)
         PetId.entries.filter { it != PetId.SPRIG }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != sprig.bodyColor) }
+    }
+
+    /** C4: only Comet has a tail and sparkles; its blue is its own; its shrug arms move clear of the points. */
+    @Test
+    fun cometHasTheOnlyTail() {
+        assertEquals(listOf(PetId.COMET), PetId.entries.filter { PetSpecs.of(it).tail != null })
+        val comet = PetSpecs.Comet
+        assertTrue(comet.tail!!.sparkles.isNotEmpty())
+        assertTrue(comet.bodyColor != PetGrey)
+        PetId.entries.filter { it != PetId.COMET }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != comet.bodyColor) }
+        assertEquals(setOf(ArmPose.Shrug), comet.poseArmOffsets.keys)
+    }
+
+    /** C4: Comet stands on its lower points, so the break poses' feet move out with its own feet. */
+    @Test
+    fun poseFeetFollowThePetsOwnFeet() {
+        val sit = PoseLayers.feet[FeetPose.Sit]!!
+        assertEquals(sit, PetGeometry.poseFeetOvals(PetSpecs.Bun, sit))
+        val comet = PetGeometry.poseFeetOvals(PetSpecs.Comet, sit)
+        assertEquals(listOf(60f, 140f), comet.map { it.cx })
+        assertEquals(sit.map { it.cy }, comet.map { it.cy })
     }
 }

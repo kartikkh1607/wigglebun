@@ -37,6 +37,10 @@ private const val FLICKER_WIDEN = 0.05f
 private const val FLICKER_SWAY_DEG = 3f
 private const val FLARE_SCALE = 1.3f
 private const val FLARE_SEC = 2.4f
+/** Comet's tail swishes this often while idle; its sparkles pop in this far apart and are gone by [SPARKLE_END_SEC]. */
+private const val TAIL_SWISH_HZ = 0.6f
+private const val SPARKLE_STAGGER_SEC = 0.2f
+private const val SPARKLE_END_SEC = 2.6f
 private const val FLARE_UP_SEC = 0.3f
 private const val FLARE_DOWN_SEC = 0.8f
 
@@ -130,6 +134,10 @@ private fun DrawScope.drawBody(
     still: Boolean,
     accessories: List<AccessoryId>,
 ) {
+    // A comet's tail streams from behind the body (Comet).
+    val tail = spec.tail
+    val tailPath = geometry.tail
+    if (tail != null && tailPath != null) drawTail(tail, tailPath, mood.extra, fillTop, motion, still)
     // Leaves grow behind the head (Sprig): drawn first, so the body covers their stems.
     val leaves = spec.leaves
     if (leaves != null) drawLeaves(geometry, leaves, energy)
@@ -173,6 +181,9 @@ private fun DrawScope.drawBody(
     val flame = spec.flame
     val core = geometry.flameCore
     if (flame != null && core != null) drawFlameCore(flame, core, mood.extra, fillTop, motion, still)
+    // A celebrating comet twinkles (Comet).
+    val sparkle = geometry.sparkle
+    if (tail != null && sparkle != null && mood.extra == ExtraLevel.Burst) drawSparkles(tail, sparkle, motion, still)
     // Steam rises from the rim (Chai); a hat covers the rim, so none then.
     val steam = spec.steam
     if (steam != null && accessories.none { it.slot == AccessorySlot.HEAD }) drawSteam(geometry, steam, mood.extra, motion, still)
@@ -233,6 +244,41 @@ private fun DrawScope.drawBody(
             alpha = if (t < 0.15f) t / 0.15f else 1f - ((t - 0.15f) / 0.85f).let { it * it }
         }
         translate(0f, dy) { drawPath(geometry.sweatDrop, spec.sweatColor, alpha = alpha) }
+    }
+}
+
+/** Comet's tail: swishes about its root while idle (half when tired, still when stiff or asleep). */
+private fun DrawScope.drawTail(tail: TailSpec, path: Path, level: ExtraLevel, fillTop: Float, motion: PetMotion, still: Boolean) {
+    val color = if (fillTop < tail.coloredAbove) tail.color else tail.drainedColor
+    val strength = when (level) {
+        ExtraLevel.None -> 0f
+        ExtraLevel.Faint -> 0.5f
+        ExtraLevel.Lively, ExtraLevel.Burst -> 1f
+    }
+    val swish = if (still) 0f else strength * tail.swishDeg * sin(TWO_PI_F * TAIL_SWISH_HZ * motion.loopSec)
+    rotate(swish, tail.pivot) { drawPath(path, color) }
+}
+
+/**
+ * Comet's celebration sparkles: each pops in on its own beat, twinkles and fades before the 3 s
+ * are up. Still frames show them all.
+ */
+private fun DrawScope.drawSparkles(tail: TailSpec, sparkle: Path, motion: PetMotion, still: Boolean) {
+    val c = motion.celebrateSec
+    if (!still && (c < 0f || c >= SPARKLE_END_SEC)) return
+    tail.sparkles.forEachIndexed { i, s ->
+        var size = s.scale
+        var alpha = 1f
+        if (!still) {
+            val t = ((c - i * SPARKLE_STAGGER_SEC) / (SPARKLE_END_SEC - i * SPARKLE_STAGGER_SEC)).coerceIn(0f, 1f)
+            if (t <= 0f) return@forEachIndexed
+            size = s.scale * sin(PI.toFloat() * t) * (0.8f + 0.2f * sin(TWO_PI_F * 3f * c))
+            alpha = sin(PI.toFloat() * t)
+        }
+        withTransform({
+            translate(s.x, s.y)
+            scale(size, size, Offset.Zero)
+        }) { drawPath(sparkle, tail.sparkleColor, alpha = alpha) }
     }
 }
 

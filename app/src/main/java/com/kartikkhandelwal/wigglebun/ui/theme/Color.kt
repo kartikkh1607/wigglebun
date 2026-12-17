@@ -141,6 +141,13 @@ val SprigCheek = Color(0xFFE7739A)
 val SprigLeaf = Color(0xFF8CCB7E)
 /** Sprig's leaves at no energy: a warm grey beside the drained body. */
 val SprigLeafDrained = Color(0xFFD9D4CB)
+val CometBlue = Color(0xFF8EC5F0)
+val CometBlueEdge = Color(0xFF6FAEE3)
+/** Comet's cheeks: a rosy pink that shows on the sky blue. */
+val CometCheek = Color(0xFFF49AB0)
+val CometTail = Color(0xFFCFE6FA)
+/** Comet's tail once the fill drops below the arms: a pale warm grey. */
+val CometTailDrained = Color(0xFFECE9E3)
 
 // Accessories (design/accessories/acc_*.svg).
 val AccessoryPetal = Color(0xFFF4A3C0)
