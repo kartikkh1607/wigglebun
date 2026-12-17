@@ -94,6 +94,9 @@ private const val GREET_STRETCH_SEC = 1.2f
 private const val GREET_YAWN_SEC = 2.2f
 private const val GREET_STRETCH = 0.04f
 
+/** A cheer: arms up, ^ ^ eyes and a quick stretch, the greeting's stretch without the yawn (D2). */
+private const val CHEER_SEC = 0.7f
+
 /** A yawn stretches the body a little taller at its widest. */
 private const val YAWN_STRETCH = 0.035f
 
@@ -172,7 +175,7 @@ internal class PetMotion(
     var waveArms: ArmPose? = null
         private set
 
-    /** A one-off wave outside a celebration has the eyes ^ ^ (true only while it runs). */
+    /** A one-off wave or cheer outside a celebration has the eyes ^ ^ (true only while it runs). */
     var happyEyes = false
         private set
 
@@ -255,6 +258,17 @@ internal class PetMotion(
     private var reactionHopAt = -1L
     private var waveRequested = false
     private var waveAt = -1L
+    private var cheerRequested = false
+    private var cheerAt = -1L
+
+    /**
+     * A one-shot move is asked for or still playing (a reaction hop, a sigh, a greeting, a wave or
+     * a cheer). A pet without its idle loop ([PetView]'s idle = false) runs frames only while this
+     * is true, then stands still again.
+     */
+    val busy: Boolean
+        get() = hopRequested || sighRequested || greetRequested || waveRequested || cheerRequested ||
+            reactionHopAt >= 0 || sighAt >= 0 || greetAt >= 0 || waveAt >= 0 || cheerAt >= 0
 
     /** 0 → 1 → 0 over one breath, eased (cosine). */
     val breath: Float get() = 0.5f - 0.5f * cos(TWO_PI * breathPhase)
@@ -264,6 +278,8 @@ internal class PetMotion(
      * @param posed a break-session pose is shown: no idle actions while the pet is doing a move.
      * @param lookAt where something has the pet's attention, as a direction (-1..1 each way, y down),
      *   or [Offset.Unspecified]: the eyes ease there and back.
+     * @param idle false: no breathing, bob, blinking or idle actions, only the one-shot moves asked
+     *   for (Settings, D2). The pet holds its still pose between them.
      */
     fun step(
         nanos: Long,
@@ -272,12 +288,13 @@ internal class PetMotion(
         petActions: Set<IdleAction> = emptySet(),
         posed: Boolean = false,
         lookAt: Offset = Offset.Unspecified,
+        idle: Boolean = true,
     ) {
         if (lastNanos < 0) {
             lastNanos = nanos
             startNanos = nanos
-            breathAmplitude = spec.breathAmplitude
-            bobAmplitude = spec.bobAmplitude
+            breathAmplitude = if (idle) spec.breathAmplitude else 0f
+            bobAmplitude = if (idle) spec.bobAmplitude else 0f
             nextBlinkAt = nanos + randomBlinkGap()
             nextIdleAt = nanos + randomIdleGap()
         }
@@ -285,14 +302,21 @@ internal class PetMotion(
         val dt = ((nanos - lastNanos) / NANOS_PER_SEC).coerceIn(0f, 0.1f)
         lastNanos = nanos
 
-        // Accumulate phase so a mood change alters the speed without jumping mid-breath,
-        // and ease amplitudes towards the new mood.
-        breathPhase = (breathPhase + dt / spec.breathPeriodSec) % 1f
-        val ease = min(1f, dt * 3f)
-        breathAmplitude += (spec.breathAmplitude - breathAmplitude) * ease
-        bobAmplitude += (spec.bobAmplitude - bobAmplitude) * ease
-
-        stepBlink(nanos, spec)
+        if (idle) {
+            // Accumulate phase so a mood change alters the speed without jumping mid-breath,
+            // and ease amplitudes towards the new mood.
+            breathPhase = (breathPhase + dt / spec.breathPeriodSec) % 1f
+            val ease = min(1f, dt * 3f)
+            breathAmplitude += (spec.breathAmplitude - breathAmplitude) * ease
+            bobAmplitude += (spec.bobAmplitude - bobAmplitude) * ease
+            stepBlink(nanos, spec)
+        } else {
+            breathPhase = 0f
+            breathAmplitude = 0f
+            bobAmplitude = 0f
+            blink = 0f
+            blinkStartedAt = -1L
+        }
 
         if (mood != lastMood) {
             celebrateStartedAt = if (mood == Mood.CELEBRATE) nanos else -1L
@@ -300,7 +324,8 @@ internal class PetMotion(
             lastMood = mood
         }
         celebrateSec = if (celebrateStartedAt >= 0) (nanos - celebrateStartedAt) / NANOS_PER_SEC else -1f
-        stepIdle(nanos, mood, petActions, posed)
+        // Without the idle loop no idle action starts (and none is left running).
+        stepIdle(nanos, mood, if (idle) petActions else emptySet(), posed || !idle)
         stepGaze(dt, lookAt, posed)
         if (hopRequested) {
             hopRequested = false
@@ -379,7 +404,15 @@ internal class PetMotion(
         greetRequested = true
     }
 
-    /** Runs a requested sigh or greeting; a greeting's yawn takes over the idle yawn's outputs. */
+    /**
+     * One cheer on the next frame: arms up, ^ ^ eyes and a quick stretch over [CHEER_SEC] (Settings:
+     * a setup step just turned on, or a shorter break interval, D2). Ignored during a pose.
+     */
+    fun requestCheer() {
+        cheerRequested = true
+    }
+
+    /** Runs a requested sigh, greeting or cheer; a greeting's yawn takes over the idle yawn's outputs. */
     private fun stepMoments(nanos: Long, posed: Boolean) {
         if (sighRequested) {
             sighRequested = false
@@ -392,6 +425,11 @@ internal class PetMotion(
             // The idle action due next waits until the greeting is over.
             nextIdleAt = maxOf(nextIdleAt, nanos + ((GREET_STRETCH_SEC + GREET_YAWN_SEC) * NANOS_PER_SEC).toLong())
         }
+        if (cheerRequested) {
+            cheerRequested = false
+            cheerAt = nanos
+            endIdle()
+        }
         sigh = 0f
         greetArmsUp = false
         greetStretch = 0f
@@ -400,7 +438,17 @@ internal class PetMotion(
         if (posed) {
             sighAt = -1L
             greetAt = -1L
+            cheerAt = -1L
             return
+        }
+        if (cheerAt >= 0) {
+            val t = (nanos - cheerAt) / NANOS_PER_SEC / CHEER_SEC
+            if (t >= 1f) {
+                cheerAt = -1L
+            } else {
+                greetArmsUp = true
+                greetStretch = holdEnvelope(t, 0.3f)
+            }
         }
         if (sighAt >= 0) {
             val t = (nanos - sighAt) / NANOS_PER_SEC / SIGH_SEC
@@ -512,7 +560,8 @@ internal class PetMotion(
         spinDeg = 0f
         swayDeg = 0f
         waveArms = null
-        happyEyes = false
+        // A cheer has ^ ^ eyes for as long as it runs (set in stepMoments, just before).
+        happyEyes = cheerAt >= 0
         if (celebrateSec >= 0f && celebrate(celebration, celebrateSec)) return
         if (waveAt >= 0) {
             if (celebrate(Celebration.Wave, (lastNanos - waveAt) / NANOS_PER_SEC)) {
@@ -572,6 +621,13 @@ internal class PetMotion(
             }
         }
         return true
+    }
+
+    /** Preview and screenshot frames: the middle of a cheer ([requestCheer]), arms up and ^ ^ eyes. */
+    fun showCheerFrame() {
+        greetArmsUp = true
+        greetStretch = 1f
+        happyEyes = true
     }
 
     /** Preview and screenshot frames: [sec] into a one-off wave ([requestWave]), with no frame loop. */

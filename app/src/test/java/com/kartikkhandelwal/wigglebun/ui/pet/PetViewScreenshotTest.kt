@@ -106,6 +106,15 @@ class PetViewScreenshotTest {
         composeRule.onRoot().captureRoboImage("pet_hello_wave_$name.png")
     }
 
+    /** Settings' cheer (D2) at its middle: arms up, ^ ^ eyes. */
+    @Test
+    fun cheerBun() {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) { PetCheerPreview() }
+        }
+        composeRule.onRoot().captureRoboImage("pet_cheer_bun.png")
+    }
+
     /** Mood moments (A6): a greeting's stretch, its yawn, a sigh. */
     @Test fun moodMomentsBun() = captureMoments(PetSpecs.Bun, "bun")
 

@@ -191,6 +191,9 @@ object Dimens {
         val DayChipGap = 6.dp
         val DayChipTouch = 48.dp
         val IntervalPetSize = 170.dp
+        /** The small pet above the interval sheet's choice (Settings, D2), at the viewBox's 200×210. */
+        val SheetPetWidth = 64.dp
+        val SheetPetHeight = 67.dp
         val SheetHorizontal = 24.dp
         val SheetBottom = 24.dp
         val SheetGap = 16.dp

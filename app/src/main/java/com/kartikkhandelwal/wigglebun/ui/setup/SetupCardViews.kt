@@ -1,6 +1,17 @@
 package com.kartikkhandelwal.wigglebun.ui.setup
 
 import com.kartikkhandelwal.wigglebun.feedback.tickClickable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import com.kartikkhandelwal.wigglebun.feedback.LocalFeel
+import com.kartikkhandelwal.wigglebun.ui.motion.animationsEnabled
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -126,8 +137,16 @@ private fun IconTile(card: SetupCard) {
  * explanation sheet, as every row does). Once on there's nothing to do, so it can't be tapped.
  */
 @Composable
-fun SetupSettingsRow(ui: SetupCardUi, petName: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun SetupSettingsRow(
+    ui: SetupCardUi,
+    petName: String,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Each increase pops the "On" chip in once (0.8× → 1×) with a light tick (Settings only, D2). */
+    popSignal: Int = 0,
+) {
     val isOn = ui.status == SetupStatus.ON
+    val chipScale = rememberChipPop(popSignal)
     val isWidget = ui.card == SetupCard.WIDGET
     val action = stringResource(if (isWidget) R.string.setup_add else R.string.setup_turn_on)
     SettingsRow(
@@ -148,12 +167,42 @@ fun SetupSettingsRow(ui: SetupCardUi, petName: String, onOpen: () -> Unit, modif
         },
     ) {
         if (isOn) {
-            StatusChip(stringResource(if (isWidget) R.string.setup_status_added else R.string.setup_status_on))
+            StatusChip(
+                stringResource(if (isWidget) R.string.setup_status_added else R.string.setup_status_on),
+                modifier = Modifier.graphicsLayer {
+                    val s = chipScale()
+                    scaleX = s
+                    scaleY = s
+                },
+            )
         } else {
             RowActionButton(action)
         }
     }
 }
+
+/**
+ * One pop each time [signal] goes up while shown: the chip springs from 0.8× to 1× with a light
+ * tick, no sound. Not on first show; with "Remove animations" only the tick (the chip shows at once).
+ */
+@Composable
+private fun rememberChipPop(signal: Int): () -> Float {
+    val scale = remember { Animatable(1f) }
+    var poppedFor by remember { mutableIntStateOf(signal) }
+    val animate = animationsEnabled()
+    val feel = LocalFeel.current
+    LaunchedEffect(signal) {
+        if (signal <= poppedFor) return@LaunchedEffect
+        poppedFor = signal
+        feel.tick()
+        if (!animate) return@LaunchedEffect
+        scale.snapTo(CHIP_POP_FROM)
+        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+    }
+    return { scale.value }
+}
+
+private const val CHIP_POP_FROM = 0.8f
 
 /**
  * The small Ink button on a row ("Turn on"). The whole row is the touch target and TalkBack's

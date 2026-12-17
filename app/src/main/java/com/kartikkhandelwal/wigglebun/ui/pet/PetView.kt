@@ -90,6 +90,14 @@ fun PetView(
     greetSignal: Int = 0,
     /** Each increase: one wave with ^ ^ eyes, then idle again ([PetMotion.requestWave]). Animated pets only. */
     waveSignal: Int = 0,
+    /** Each increase: one cheer, arms up with ^ ^ eyes for 0.7 s ([PetMotion.requestCheer]). Animated pets only. */
+    cheerSignal: Int = 0,
+    /**
+     * False: no breathing, blinking or idle actions. Frames run only while a one-shot move from a
+     * signal plays, then the pet holds its still pose (Settings, D2: no frame loop on a screen
+     * people open briefly).
+     */
+    idle: Boolean = true,
     energyTweenMillis: Int = ENERGY_TWEEN_MS,
 ) {
     val moodSpec = mood.spec()
@@ -142,7 +150,12 @@ fun PetView(
         if (waveSignal > wavedFor && animated) motion.requestWave()
         wavedFor = waveSignal
     }
-    if (animated) {
+    var cheeredFor by remember { mutableIntStateOf(cheerSignal) }
+    LaunchedEffect(cheerSignal) {
+        if (cheerSignal > cheeredFor && animated) motion.requestCheer()
+        cheeredFor = cheerSignal
+    }
+    if (animated && idle) {
         LaunchedEffect(motion) {
             // One callback instance for the whole loop, so no per-frame lambda allocation.
             val onFrame: (Long) -> Unit = { nanos ->
@@ -151,6 +164,18 @@ fun PetView(
             while (true) {
                 withFrameNanos(onFrame)
             }
+        }
+    } else if (animated) {
+        // No idle loop: frames run only while a move asked for by a signal plays (the requests
+        // above run first), then stop with the pet back in its still pose.
+        val requests = hopSignal + sighSignal + greetSignal + waveSignal + cheerSignal
+        LaunchedEffect(motion, requests) {
+            val onFrame: (Long) -> Unit = { nanos ->
+                motion.step(nanos, currentMood, currentMood.spec(), currentActions, currentPosed, currentLookAt, idle = false)
+            }
+            do {
+                withFrameNanos(onFrame)
+            } while (motion.busy)
         }
     }
 
@@ -165,7 +190,7 @@ fun PetView(
             energy = energyState.value,
             leanDeg = leanState.value,
             motion = motion,
-            still = !animated,
+            still = !animated || !idle,
             sleepZSide = sleepZSide,
             pose = pose,
             poseRotation = poseRotation.value,
@@ -333,6 +358,20 @@ internal fun PetHelloWavePreview(spec: PetSpec = PetSpecs.Bun) {
                     drawPet(geometry, spec, happy, 1f, happy.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
                 }
             }
+        }
+    }
+}
+
+/** Settings' cheer (D2) at its middle: arms up, ^ ^ eyes, a little stretched, on a happy pet. */
+@Preview(name = "Cheer", widthDp = 160)
+@Composable
+internal fun PetCheerPreview(spec: PetSpec = PetSpecs.Bun) {
+    val geometry = rememberPetGeometry(spec)
+    val motion = remember { PetMotion().apply { showCheerFrame() } }
+    val happy = Mood.HAPPY.spec()
+    WigglebunTheme {
+        Canvas(Modifier.background(Cream).padding(Dimens.ScreenPadding).size(120.dp, 126.dp)) {
+            drawPet(geometry, spec, happy, 1f, happy.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
         }
     }
 }

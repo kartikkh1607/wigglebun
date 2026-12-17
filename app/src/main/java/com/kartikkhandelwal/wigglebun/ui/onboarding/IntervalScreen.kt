@@ -55,12 +55,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kartikkhandelwal.wigglebun.R
+import com.kartikkhandelwal.wigglebun.domain.model.ActivePet
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.domain.sitting.SittingSettings
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButton
 import com.kartikkhandelwal.wigglebun.ui.components.StatusChip
 import com.kartikkhandelwal.wigglebun.ui.pet.PetSpecs
 import com.kartikkhandelwal.wigglebun.ui.pet.PetView
+import com.kartikkhandelwal.wigglebun.ui.pet.displayName
+import com.kartikkhandelwal.wigglebun.ui.pet.spec
+import com.kartikkhandelwal.wigglebun.ui.settings.pickedShorter
 import com.kartikkhandelwal.wigglebun.ui.theme.Card
 import com.kartikkhandelwal.wigglebun.ui.theme.Dimens
 import com.kartikkhandelwal.wigglebun.ui.theme.Ink
@@ -313,8 +317,15 @@ private fun IntervalSlider(minutes: Int, minutesText: String, onPicked: (Int) ->
 
 /** The picker Settings still opens for "Remind me every": a slider in a bottom sheet. */
 @Composable
-internal fun IntervalSheetContent(initial: Int, onDone: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun IntervalSheetContent(
+    initial: Int,
+    onDone: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Settings shows the active pet above the choice; it stretches once for a shorter interval (D2). */
+    pet: ActivePet? = null,
+) {
     var minutes by rememberSaveable { mutableIntStateOf(initial) }
+    var cheerSignal by remember { mutableIntStateOf(0) }
     val feel = LocalFeel.current
     Column(
         modifier
@@ -324,13 +335,30 @@ internal fun IntervalSheetContent(initial: Int, onDone: (Int) -> Unit, modifier:
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(S.SheetGap),
     ) {
+        if (pet != null) {
+            // Still between reactions; a quick arms-up stretch when the choice gets shorter than the
+            // saved interval. A longer one gets nothing, so it never feels like a telling-off.
+            PetView(
+                energy = 1f,
+                mood = Mood.HAPPY,
+                spec = pet.spec,
+                name = pet.displayName(),
+                accessories = pet.wearing,
+                idle = false,
+                cheerSignal = cheerSignal,
+                modifier = Modifier.size(S.SheetPetWidth, S.SheetPetHeight).clearAndSetSemantics {},
+            )
+        }
         Text(stringResource(R.string.interval_sheet), style = MaterialTheme.typography.titleLarge, color = Ink, textAlign = TextAlign.Center)
         Text(stringResource(R.string.interval_minutes, minutes), style = MaterialTheme.typography.displayMedium, color = Ink)
         Slider(
             value = minutes.toFloat(),
             onValueChange = {
                 val step = it.roundToInt()
-                if (step != minutes) feel.segment()
+                if (step != minutes) {
+                    feel.segment()
+                    if (pickedShorter(initial = initial, before = minutes, after = step)) cheerSignal++
+                }
                 minutes = step
             },
             valueRange = SittingSettings.MIN_INTERVAL_MINUTES.toFloat()..SittingSettings.MAX_INTERVAL_MINUTES.toFloat(),
