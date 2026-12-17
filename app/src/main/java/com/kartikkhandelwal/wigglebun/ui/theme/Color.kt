@@ -134,6 +134,13 @@ val EmberCoralEdge = Color(0xFFE5683F)
 val EmberCheek = Color(0xFFFFD27A)
 /** Ember's flame core while drained: a pale cream inside the grey. */
 val EmberCoreDrained = Color(0xFFF1EAE0)
+val SprigPink = Color(0xFFF2A7BC)
+val SprigPinkEdge = Color(0xFFE48CA5)
+/** Sprig's cheeks: a deeper pink, so they show on the radish. */
+val SprigCheek = Color(0xFFE7739A)
+val SprigLeaf = Color(0xFF8CCB7E)
+/** Sprig's leaves at no energy: a warm grey beside the drained body. */
+val SprigLeafDrained = Color(0xFFD9D4CB)
 
 // Accessories (design/accessories/acc_*.svg).
 val AccessoryPetal = Color(0xFFF4A3C0)

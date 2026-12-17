@@ -1,4 +1,4 @@
-"""Generates Pip / Toast / Nimbus / Chai / Ember assets in Bun's layer system (viewBox 0 0 200 210)."""
+"""Generates Pip / Toast / Nimbus / Chai / Ember / Sprig assets in Bun's layer system (viewBox 0 0 200 210)."""
 import cairosvg, os, sys, json
 OUT = sys.argv[1]
 INK="#2B2A3A"; GREY="#E9E5DE"; CHEEK="#F7A58B"; SWEAT="#7FB8F5"; ZCOL="#B9A3F0"
@@ -66,7 +66,30 @@ PETS = {
    sil='<path d="M100 36 C114 62 162 88 162 138 C162 172 136 190 100 190 C64 190 38 172 38 138 C38 88 86 62 100 36 Z"/>',
    arms_side=ARMS_SIDE, arms_up=ARMS_UP,
    sweat=(150, 78), z=(150, 40)),
+ # Sprig: a pink radish with leafy greens on top (LEAVES). The leaves sit above the fill's top, so
+ # they drain on their own: green when full, wilting and greying as energy drops.
+ "sprig": dict(name="Sprig", color="#F2A7BC", edge="#E48CA5", cheek="#E7739A",
+   sil='<path d="M100 40 C142 40 168 76 166 118 C164 156 136 184 100 186 C64 184 36 156 34 118 C32 76 58 40 100 40 Z"/>',
+   arms_side=ARMS_SIDE,
+   arms_up='<ellipse cx="34" cy="86" rx="10" ry="19" transform="rotate(-30 34 86)"/><ellipse cx="166" cy="86" rx="10" ry="19" transform="rotate(30 166 86)"/>',
+   sweat=(152, 74), z=(156, 30)),
 }
+LEAF_COLOR, LEAF_DRAINED = "#8CCB7E", "#D9D4CB"
+LEAVES = [(84, 26, 8, 17, -32), (100, 20, 8.5, 19, 0), (116, 26, 8, 17, 32)]  # cx, cy, rx, ry, rotation
+LEAF_BASE = (100, 42)
+LEAF_WILT = 40  # degrees each side leaf droops at energy 0 (the middle one half that)
+def leaves_svg(energy):
+    def mix(a, b, t):
+        a, b = [int(a[i:i+2], 16) for i in (1, 3, 5)], [int(b[i:i+2], 16) for i in (1, 3, 5)]
+        return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b))
+    col = mix(LEAF_DRAINED, LEAF_COLOR, energy)
+    out = [f'<g id="leaves" fill="{col}">']
+    for cx, cy, rx, ry, rot in LEAVES:
+        side = -1 if cx < 100 else (1 if cx > 100 else 0)
+        wilt = (1 - energy) * LEAF_WILT * (side if side else 0.5)
+        out.append(f'<g transform="rotate({wilt:.1f} {LEAF_BASE[0]} {LEAF_BASE[1]})"><ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" transform="rotate({rot} {cx} {cy})"/></g>')
+    out.append('</g>')
+    return "".join(out)
 FLAME_CORE = '<path d="M100 52 C107 64 118 72 117 83 C116 92 108 97 100 97 C92 97 84 92 83 83 C82 72 93 64 100 52 Z"/>'
 FLAME_COLOR, FLAME_DRAINED = "#FFC857", "#F1EAE0"
 STEAM_COLOR = "#C9BFD3"
@@ -104,6 +127,7 @@ def mood_svg(key, mood):
     # Feet stay planted; everything else leans around (100, 192).
     s.append(f'<g id="feet" fill="{feet}">{FEET}</g>')
     s.append(f'<g transform="rotate({m["lean"]} 100 192)">')
+    if key == "sprig": s.append(leaves_svg(m["energy"]))
     s.append(f'<g id="arms_{m["arms"]}" fill="{arms_col}">{arms}</g>')
     s.append(f'<g id="silhouette" clip-path="url(#sil)"><rect width="200" height="210" fill="{GREY}"/>'
              f'<rect y="{fill_top}" width="200" height="210" fill="{p["color"]}"/>')
@@ -141,6 +165,7 @@ def base_svg(key):
         s.append(f'<defs><clipPath id="sil">{p["sil"]}</clipPath></defs><g id="crust" clip-path="url(#sil)" stroke="{p["crust"]}">{band}</g>')
     if key == "chai": s.append(STEAM)
     if key == "ember": s.append(f'<g id="flame" fill="{FLAME_COLOR}">{FLAME_CORE}</g>')
+    if key == "sprig": s.insert(3, leaves_svg(1.0))
     s.append(EYES["dots"]); s.append(CHEEKS.replace(CHEEK, p.get("cheek", CHEEK)))
     s.append(PIP_MOUTHS["closed"] if key == "pip" else MOUTHS["smile"])
     s.append('</svg>')

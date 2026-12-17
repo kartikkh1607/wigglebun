@@ -61,6 +61,15 @@ data class SteamSpec(val wisps: List<String>, val puffs: List<OvalSpec>, val wid
 data class FlameSpec(val path: String, val base: Offset, val coloredAbove: Float, val color: Color, val drainedColor: Color)
 
 /**
+ * A draining top layer (Sprig's leaves), the counterpart of Toast's crust for parts above the
+ * fill's top, which the fill never reaches: the [leaves] blend from [drainedColor] to [color] with
+ * energy, and wilt as it drops, each side leaf turning down and out by up to [wiltDeg] about
+ * [base] (a middle leaf half as far). A break refills the energy, so they perk up with it.
+ */
+@Immutable
+data class LeavesSpec(val leaves: List<OvalSpec>, val base: Offset, val wiltDeg: Float, val color: Color, val drainedColor: Color)
+
+/**
  * Everything needed to draw one pet with [PetView]. All coordinates are in the pet's SVG
  * viewBox (0 0 200 210 for every pet so far). Face shapes ([EyeShape], [MouthShape]) are
  * relative to the eye/mouth anchors and break-session arms come from [PoseLayers], so every pet
@@ -94,6 +103,7 @@ data class PetSpec(
     val crust: CrustSpec? = null,
     val steam: SteamSpec? = null,
     val flame: FlameSpec? = null,
+    val leaves: LeavesSpec? = null,
 
     val bodyColor: Color,
     val bodyEdgeColor: Color,

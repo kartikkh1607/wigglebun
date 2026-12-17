@@ -106,6 +106,9 @@ internal class PetGeometry(
     val silhouetteMaskPaint = Paint().apply { blendMode = BlendMode.DstIn }
     val crustStroke: Stroke? = spec.crust?.let { Stroke(width = it.width, join = StrokeJoin.Round) }
 
+    /** Sprig's leaves, one path each, so each can wilt on its own side. */
+    val leaves: List<Path> = spec.leaves?.leaves?.map { ovals(listOf(it)) }.orEmpty()
+
     /** Ember's flame core. */
     val flameCore: Path? = spec.flame?.let { parse(it.path) }
 

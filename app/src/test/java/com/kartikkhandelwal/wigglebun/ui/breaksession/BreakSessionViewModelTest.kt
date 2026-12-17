@@ -252,7 +252,7 @@ class BreakSessionViewModelTest {
     fun withEveryPetAdoptedTheLineSavesUpForAccessories() {
         app.sittingFor(20)
         runBlocking {
-            app.wallet.award("break:test:all", 1_000, SparkReason.BREAK, Instant.now())
+            app.wallet.award("break:test:all", 5_000, SparkReason.BREAK, Instant.now())
             PetId.entries.filter { it != PetId.Starter }.forEach { app.pets.adopt(it) }
         }
         val vm = session(BreakType.NECK)
