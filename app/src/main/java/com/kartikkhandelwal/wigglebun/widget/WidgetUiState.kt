@@ -7,6 +7,7 @@ import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
 import com.kartikkhandelwal.wigglebun.domain.sitting.SitStatus
 import com.kartikkhandelwal.wigglebun.ui.home.TimeOfDay
+import java.time.LocalTime
 import java.time.ZoneId
 
 /** What the home-screen widget shows (CLAUDE.md §8). One static PNG per mood per pet: Glance can't animate. */
@@ -21,14 +22,26 @@ data class WidgetUiState(
     val suggestedBreak: BreakType,
     /** By the phone's clock when the widget was drawn, as Home's room (not the work hours). */
     val timeOfDay: TimeOfDay = TimeOfDay.Afternoon,
+    /** Home's timer bar: the fraction of the break interval sat so far, capped at 1. */
+    val progress: Float = 0f,
+    /**
+     * When the sit timer started (the last break, walk or the session's start), on the phone's
+     * clock. Unlike the minutes, a clock time stays true between redraws. Null while asleep.
+     */
+    val since: LocalTime? = null,
+    /** Work days in a row that met the daily goal; the flame chip is hidden at 0, as on Home. */
+    val streakDays: Int = 0,
 ) {
     val isSleeping: Boolean get() = minutes == null
 
     /** The room behind the pet: the time of day's window, or the dusk room while asleep. */
     internal val room: WidgetRoom get() = WidgetRoom.of(timeOfDay, asleep = isSleeping)
 
-    /** The same pet asleep with no timer, as outside work hours: what a locked app shows. */
-    fun asleep(): WidgetUiState = copy(mood = Mood.SLEEPING, minutes = null)
+    /**
+     * The same pet asleep with no timer, as outside work hours: what a locked app shows. The streak
+     * is hidden too, so the locked widget stays as calm as the locked Home.
+     */
+    fun asleep(): WidgetUiState = copy(mood = Mood.SLEEPING, minutes = null, progress = 0f, since = null, streakDays = 0)
 
     @get:DrawableRes
     val petImage: Int get() = moodImage(pet, mood)
@@ -40,6 +53,7 @@ data class WidgetUiState(
             petName: String,
             enabledBreaks: List<BreakType> = BreakType.entries,
             zone: ZoneId = ZoneId.systemDefault(),
+            streakDays: Int = 0,
         ): WidgetUiState = WidgetUiState(
             mood = widgetMood(status),
             minutes = if (status.isWorkTime) status.sitMinutes else null,
@@ -47,6 +61,9 @@ data class WidgetUiState(
             petName = petName,
             suggestedBreak = BreakType.suggestedFor(status.now.epochSecond / 60, enabledBreaks),
             timeOfDay = TimeOfDay.of(status.now.atZone(zone).toLocalTime()),
+            progress = if (status.isWorkTime) status.sitFraction.coerceIn(0f, 1f) else 0f,
+            since = if (status.isWorkTime) status.now.minus(status.sitDuration).atZone(zone).toLocalTime() else null,
+            streakDays = streakDays,
         )
 
         /**

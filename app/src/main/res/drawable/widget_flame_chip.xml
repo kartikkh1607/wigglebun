@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The streak flame chip, as on Home's timer card: FlameChip, fully round. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_flame_chip" />
+    <corners android:radius="100dp" />
+</shape>

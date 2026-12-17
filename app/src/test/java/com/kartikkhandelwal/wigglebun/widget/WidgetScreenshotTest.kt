@@ -86,6 +86,41 @@ class WidgetScreenshotTest {
     @Config(fontScale = 2.0f)
     fun smallSleepingFontScale200() = capture("small_sleeping_font_2_0", WidgetPreviewStates.Sleeping, WigglebunWidget.SMALL)
 
+    // ---- Home's timer bar, the "since" time and the streak flame. ----
+
+    @Test
+    fun smallNoStreak() = capture("small_no_streak", WidgetPreviewStates.TiredNoStreak, WigglebunWidget.SMALL)
+
+    @Test
+    fun mediumNoStreak() = capture("medium_no_streak", WidgetPreviewStates.TiredNoStreak, WigglebunWidget.MEDIUM)
+
+    @Test
+    fun smallLongStreak() = capture("small_long_streak", WidgetPreviewStates.TiredLongStreak, WigglebunWidget.SMALL)
+
+    @Test
+    fun mediumLongStreak() = capture("medium_long_streak", WidgetPreviewStates.TiredLongStreak, WigglebunWidget.MEDIUM)
+
+    @Test
+    fun mediumJustStarted() = capture("medium_just_started", WidgetPreviewStates.JustStarted, WigglebunWidget.MEDIUM)
+
+    @Test
+    fun mediumStiff() = capture("medium_stiff", WidgetPreviewStates.Stiff, WigglebunWidget.MEDIUM)
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun mediumLongStreakFontScale130() = capture("medium_long_streak_font_1_3", WidgetPreviewStates.TiredLongStreak, WigglebunWidget.MEDIUM)
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun mediumLongStreakFontScale200() = capture("medium_long_streak_font_2_0", WidgetPreviewStates.TiredLongStreak, WigglebunWidget.MEDIUM)
+
+    /** 24-hour clocks: "since 14:15". */
+    @Test
+    fun mediumTwentyFourHour() {
+        android.provider.Settings.System.putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")
+        capture("medium_24_hour", WidgetPreviewStates.Tired, WigglebunWidget.MEDIUM)
+    }
+
     /** M8: a collection pet on the widget (its own images, same ground line as Bun). */
     @Test
     fun smallToastHappy() = capture("small_toast_happy", WidgetPreviewStates.ToastHappy, WigglebunWidget.SMALL)

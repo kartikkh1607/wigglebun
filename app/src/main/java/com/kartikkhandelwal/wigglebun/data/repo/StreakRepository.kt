@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.ZoneId
@@ -57,8 +58,8 @@ class BreakHistory(
 @Singleton
 class StreakRepository @Inject constructor(
     sitRepository: SitRepository,
-    breakRepository: BreakRepository,
-    settingsRepository: SettingsRepository,
+    private val breakRepository: BreakRepository,
+    private val settingsRepository: SettingsRepository,
     private val clock: AppClock,
 ) {
     /** Today's break day; compared with the (data class) boundary history, so a tick doesn't count. */
@@ -78,4 +79,20 @@ class StreakRepository @Inject constructor(
     }
 
     val summary: Flow<StreakSummary> = history.map { it.summary }.distinctUntilChanged()
+
+    /**
+     * The summary as of now, read once: for the widget, which runs with no screen collecting
+     * [summary] (so the sit status, and with it [history], may not be running).
+     */
+    suspend fun current(): StreakSummary {
+        val days = BreakDays(settingsRepository.dayBoundaryHistory.first(), clock.zone)
+        return BreakHistory(
+            done = breakRepository.doneBreaks(),
+            today = days.dayOf(clock.instant()),
+            zone = clock.zone,
+            days = days,
+            workDays = settingsRepository.workDayHistory.first(),
+            goals = settingsRepository.dailyGoalHistory.first(),
+        ).summary
+    }
 }

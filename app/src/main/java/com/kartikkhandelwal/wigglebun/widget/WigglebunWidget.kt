@@ -12,6 +12,7 @@ import com.kartikkhandelwal.wigglebun.billing.AccessGate
 import com.kartikkhandelwal.wigglebun.data.prefs.SettingsRepository
 import com.kartikkhandelwal.wigglebun.data.prefs.SitStateStore
 import com.kartikkhandelwal.wigglebun.data.repo.PetRepository
+import com.kartikkhandelwal.wigglebun.data.repo.StreakRepository
 import com.kartikkhandelwal.wigglebun.data.time.AppClock
 import com.kartikkhandelwal.wigglebun.domain.sitting.SittingEngine
 import com.kartikkhandelwal.wigglebun.ui.pet.displayName
@@ -36,6 +37,8 @@ internal interface WidgetEntryPoint {
     fun access(): AccessGate
 
     fun clock(): AppClock
+
+    fun streaks(): StreakRepository
 }
 
 /** Reads the current sit state once; the widget is redrawn by [WidgetRefresher], not by a ticker. */
@@ -43,7 +46,14 @@ internal suspend fun loadWidgetState(context: Context): WidgetUiState {
     val app = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
     val status = app.engine().status(app.store().current(), app.settings().current())
     val pet = app.pets().activePet.first()
-    val state = WidgetUiState.from(status, pet.id, pet.displayName(context), app.settings().enabledBreaks.first(), app.clock().zone)
+    val state = WidgetUiState.from(
+        status = status,
+        pet = pet.id,
+        petName = pet.displayName(context),
+        enabledBreaks = app.settings().enabledBreaks.first(),
+        zone = app.clock().zone,
+        streakDays = app.streaks().current().days,
+    )
     // Locked (CLAUDE.md §5.5): the pet naps on the widget too, with no timer; tapping opens the app.
     return if (app.access().isOpen()) state else state.asleep()
 }
