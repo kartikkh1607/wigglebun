@@ -4,6 +4,7 @@ OUT = sys.argv[1]
 INK="#2B2A3A"; GREY="#E9E5DE"; CHEEK="#F7A58B"; SWEAT="#7FB8F5"; ZCOL="#B9A3F0"
 
 FEET='<ellipse cx="80" cy="192" rx="13" ry="10"/><ellipse cx="120" cy="192" rx="13" ry="10"/>'
+COMET_FEET='<ellipse cx="66" cy="192" rx="13" ry="10"/><ellipse cx="134" cy="192" rx="13" ry="10"/>'
 ARMS_SIDE='<ellipse cx="36" cy="132" rx="10" ry="17" transform="rotate(28 36 132)"/><ellipse cx="164" cy="132" rx="10" ry="17" transform="rotate(-28 164 132)"/>'
 ARMS_UP='<ellipse cx="44" cy="76" rx="10" ry="19" transform="rotate(-22 44 76)"/><ellipse cx="156" cy="76" rx="10" ry="19" transform="rotate(22 156 76)"/>'
 CHEEKS=f'<g id="cheeks" fill="{CHEEK}"><ellipse cx="72" cy="118" rx="9" ry="5.5"/><ellipse cx="128" cy="118" rx="9" ry="5.5"/></g>'
@@ -73,16 +74,16 @@ PETS = {
    arms_side=ARMS_SIDE,
    arms_up='<ellipse cx="34" cy="86" rx="10" ry="19" transform="rotate(-30 34 86)"/><ellipse cx="166" cy="86" rx="10" ry="19" transform="rotate(30 166 86)"/>',
    sweat=(152, 74), z=(156, 30)),
- # Comet: a rounded five-point star (a round belly fills the notch between the lower points, so the
- # feet stay under the body) with a short tail streaming off to the upper left (TAIL), which swishes
+ # Comet: a rounded five-point star standing on its lower points (its feet sit under them,
+ # COMET_FEET) with a short two-streak tail streaming off to the upper left (TAIL), which swishes
  # while idle; sparkles (SPARKLES) twinkle around it when celebrating. Arms come out from the sides.
  "comet": dict(name="Comet", color="#8EC5F0", edge="#6FAEE3", cheek="#F49AB0",
-   sil='<path d="M108.1 50.8 L121.1 71.4 Q127.0 80.8 137.8 83.5 L161.4 89.5 Q176.1 93.3 166.4 105.0 L150.9 123.6 Q143.7 132.2 144.5 143.3 L146.0 167.6 Q147.0 182.7 132.9 177.1 L110.3 168.1 Q100.0 164.0 89.7 168.1 L67.1 177.1 Q53.0 182.7 54.0 167.6 L55.5 143.3 Q56.3 132.2 49.1 123.6 L33.6 105.0 Q23.9 93.3 38.6 89.5 L62.2 83.5 Q73.0 80.8 78.9 71.4 L91.9 50.8 Q100.0 38.0 108.1 50.8 Z"/><ellipse cx="100" cy="168" rx="32" ry="18"/>',
+   sil='<path d="M108.1 50.8 L121.1 71.4 Q127.0 80.8 137.8 83.5 L161.4 89.5 Q176.1 93.3 166.4 105.0 L150.9 123.6 Q143.7 132.2 144.5 143.3 L146.0 167.6 Q147.0 182.7 132.9 177.1 L110.3 168.1 Q100.0 164.0 89.7 168.1 L67.1 177.1 Q53.0 182.7 54.0 167.6 L55.5 143.3 Q56.3 132.2 49.1 123.6 L33.6 105.0 Q23.9 93.3 38.6 89.5 L62.2 83.5 Q73.0 80.8 78.9 71.4 L91.9 50.8 Q100.0 38.0 108.1 50.8 Z"/>',
    arms_side=ARMS_SIDE,
    arms_up='<ellipse cx="26" cy="124" rx="9" ry="18" transform="rotate(-52 26 124)"/><ellipse cx="174" cy="124" rx="9" ry="18" transform="rotate(52 174 124)"/>',
-   sweat=(156, 66), z=(160, 38)),
+   feet=COMET_FEET, sweat=(156, 66), z=(160, 38)),
 }
-TAIL = '<path d="M70 76 C58 62 44 52 28 46 Q16 42 20 54 C30 70 44 84 60 92 Z"/>'
+TAIL = '<path d="M80 68 Q58 44 30 26 Q22 22 26 32 Q44 54 70 78 Z M66 80 Q44 64 18 56 Q10 54 16 62 Q36 76 60 88 Z"/>'
 TAIL_COLOR, TAIL_DRAINED = "#CFE6FA", "#ECE9E3"
 SPARKLE = 'M0 -9 Q1.5 -1.5 9 0 Q1.5 1.5 0 9 Q-1.5 1.5 -9 0 Q-1.5 -1.5 0 -9 Z'
 SPARKLES = [(28, 58, 1.0), (172, 46, 0.8), (182, 150, 0.9), (18, 154, 0.7)]
@@ -140,7 +141,7 @@ def mood_svg(key, mood):
     if m.get("confetti"): s.append(CONFETTI)
     if key == "comet" and mood == "celebrate": s.append(sparkles_svg())
     # Feet stay planted; everything else leans around (100, 192).
-    s.append(f'<g id="feet" fill="{feet}">{FEET}</g>')
+    s.append(f'<g id="feet" fill="{feet}">{p.get("feet", FEET)}</g>')
     s.append(f'<g transform="rotate({m["lean"]} 100 192)">')
     if key == "sprig": s.append(leaves_svg(m["energy"]))
     if key == "comet":
@@ -174,7 +175,7 @@ def base_svg(key):
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" width="400" height="420">',
          f'<!-- Wigglebun pet "{p["name"]}". Same layer system as bun_pet.svg. Fill: draw #silhouette grey {GREY}, clip to it, '
          f'draw {p["color"]} from fillTop = 36 + (1 - energy) * 160 down, 4-unit edge {p["edge"]} at fillTop. -->',
-         f'<g id="feet" fill="{p["color"]}">{FEET}</g>',
+         f'<g id="feet" fill="{p["color"]}">{p.get("feet", FEET)}</g>',
          f'<g id="arms_side" fill="{p["color"]}">{p["arms_side"]}</g>',
          f'<g id="arms_up" fill="{p["color"]}" display="none">{p["arms_up"]}</g>',
          f'<g id="silhouette" fill="{p["color"]}">{p["sil"]}</g>']

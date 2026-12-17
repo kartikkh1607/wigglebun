@@ -18,10 +18,9 @@ import com.kartikkhandelwal.wigglebun.ui.theme.Sun
 
 /**
  * Comet the little star. Numbers copied from design/pets/comet/comet_pet.svg and
- * comet_<mood>.svg: a rounded five-point star with a round belly filling the notch between the
- * lower points (so the feet stay under the body), a short tail streaming off to the upper left
- * ([TailSpec]) that swishes while idle, and sparkles that twinkle round it when celebrating. The
- * upper points sit where Bun's raised and shrugging arms go, so Comet's arms_up come out from the
+ * comet_<mood>.svg: a rounded five-point star standing on its lower points (its feet sit under
+ * them), a short two-streak tail streaming off to the upper left ([TailSpec]) that swishes while
+ * idle, and sparkles that twinkle round it when celebrating. The upper points sit where Bun's raised and shrugging arms go, so Comet's arms_up come out from the
  * sides (y 124) and its break poses move the arms clear of the points ([poseArmOffsets]).
  */
 internal val CometSpec = PetSpec(
@@ -31,8 +30,9 @@ internal val CometSpec = PetSpec(
     viewBoxWidth = 200f,
     viewBoxHeight = 210f,
     bodyPath = "M108.1 50.8 L121.1 71.4 Q127.0 80.8 137.8 83.5 L161.4 89.5 Q176.1 93.3 166.4 105.0 L150.9 123.6 Q143.7 132.2 144.5 143.3 L146.0 167.6 Q147.0 182.7 132.9 177.1 L110.3 168.1 Q100.0 164.0 89.7 168.1 L67.1 177.1 Q53.0 182.7 54.0 167.6 L55.5 143.3 Q56.3 132.2 49.1 123.6 L33.6 105.0 Q23.9 93.3 38.6 89.5 L62.2 83.5 Q73.0 80.8 78.9 71.4 L91.9 50.8 Q100.0 38.0 108.1 50.8 Z",
-    silhouetteOvals = listOf(OvalSpec(100f, 168f, 32f, 18f)),
-    feet = listOf(OvalSpec(80f, 192f, 13f, 10f), OvalSpec(120f, 192f, 13f, 10f)),
+    silhouetteOvals = emptyList(),
+    // Under the lower points, not Bun's 80 / 120: the star has no body between them down there.
+    feet = listOf(OvalSpec(66f, 192f, 13f, 10f), OvalSpec(134f, 192f, 13f, 10f)),
     armsSide = listOf(
         OvalSpec(36f, 132f, 10f, 17f, rotationDeg = 28f),
         OvalSpec(164f, 132f, 10f, 17f, rotationDeg = -28f),
@@ -46,8 +46,8 @@ internal val CometSpec = PetSpec(
     earsInner = emptyList(),
     cheeks = listOf(OvalSpec(72f, 118f, 9f, 5.5f), OvalSpec(128f, 118f, 9f, 5.5f)),
     tail = TailSpec(
-        path = "M70 76 C58 62 44 52 28 46 Q16 42 20 54 C30 70 44 84 60 92 Z",
-        pivot = Offset(66f, 84f),
+        path = "M80 68 Q58 44 30 26 Q22 22 26 32 Q44 54 70 78 Z M66 80 Q44 64 18 56 Q10 54 16 62 Q36 76 60 88 Z",
+        pivot = Offset(74f, 76f),
         swishDeg = 6f,
         coloredAbove = 128f,
         color = CometTail,

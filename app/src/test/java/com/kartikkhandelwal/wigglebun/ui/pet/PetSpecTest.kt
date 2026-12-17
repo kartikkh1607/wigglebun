@@ -194,4 +194,14 @@ class PetSpecTest {
         PetId.entries.filter { it != PetId.COMET }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != comet.bodyColor) }
         assertEquals(setOf(ArmPose.Shrug), comet.poseArmOffsets.keys)
     }
+
+    /** C4: Comet stands on its lower points, so the break poses' feet move out with its own feet. */
+    @Test
+    fun poseFeetFollowThePetsOwnFeet() {
+        val sit = PoseLayers.feet[FeetPose.Sit]!!
+        assertEquals(sit, PetGeometry.poseFeetOvals(PetSpecs.Bun, sit))
+        val comet = PetGeometry.poseFeetOvals(PetSpecs.Comet, sit)
+        assertEquals(listOf(60f, 140f), comet.map { it.cx })
+        assertEquals(sit.map { it.cy }, comet.map { it.cy })
+    }
 }
