@@ -72,13 +72,13 @@ class PaywallScreenTest {
     @Test
     fun theTitleHasThePersonalLine() {
         show(PaywallPreviewStates.yearly)
-        composeRule.onNodeWithText("Bun will nudge you every 45 min, Mon to Fri, ", substring = true).assertExists()
+        composeRule.onNodeWithText("Bun will nudge you every 45\u00A0min, Mon to Fri, ", substring = true).assertExists()
     }
 
     @Test
     fun thePersonalLineFollowsTheUsersOwnSettings() {
         show(PaywallPreviewStates.custom)
-        composeRule.onNodeWithText("Bun will nudge you every 30 min, Mon, Wed and Fri, ", substring = true).assertExists()
+        composeRule.onNodeWithText("Bun will nudge you every 30\u00A0min, Mon, Wed and Fri, ", substring = true).assertExists()
     }
 
     /** No free phase in the store's offer: nothing on screen may promise a trial. */
