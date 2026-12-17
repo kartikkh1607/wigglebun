@@ -1,6 +1,7 @@
 package com.kartikkhandelwal.wigglebun.ui.components
 
 import android.app.Application
+import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -29,7 +30,9 @@ class SparksRollTest {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
-                WigglebunTheme { SparksPill(sparks, rollUp = true) }
+                // The pill itself hides its digits from the semantics tree (it reads "30 sparks"
+                // as one label), so the test shows the rolling number on its own.
+                WigglebunTheme { Text(rememberRollingCount(sparks).toString()) }
             }
         }
         composeRule.mainClock.advanceTimeByFrame()
