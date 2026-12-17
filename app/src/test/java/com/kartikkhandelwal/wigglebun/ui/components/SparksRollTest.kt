@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kartikkhandelwal.wigglebun.ui.motion.LocalReducedMotion
@@ -44,6 +45,16 @@ class SparksRollTest {
         composeRule.mainClock.advanceTimeByFrame()
     }
 
+    /**
+     * Changes the balance as a ViewModel would. The write happens outside any composition, so the
+     * snapshot change is sent on at once: with the test clock paused nothing else would tell the
+     * recomposer, and the next frame would still draw the old balance.
+     */
+    private fun setSparks(value: Int) {
+        sparks = value
+        Snapshot.sendApplyNotifications()
+    }
+
     private fun advance(millis: Long) = composeRule.mainClock.advanceTimeBy(millis)
 
     @Test
@@ -55,7 +66,7 @@ class SparksRollTest {
     @Test
     fun aGainRollsUpThroughTheNumbersInBetween() {
         show()
-        sparks = 45
+        setSparks(45)
         composeRule.mainClock.advanceTimeByFrame()
         assertEquals(30, shown)
         advance(SparkRoll.START_DELAY_MILLIS + SparkRoll.STEP_MILLIS * 4)
@@ -67,7 +78,7 @@ class SparksRollTest {
     @Test
     fun aSpendShowsTheNewNumberAtOnce() {
         show()
-        sparks = 5
+        setSparks(5)
         composeRule.mainClock.advanceTimeByFrame()
         assertEquals(5, shown)
     }
@@ -75,7 +86,7 @@ class SparksRollTest {
     @Test
     fun removeAnimationsShowsTheNewNumberAtOnce() {
         show(reducedMotion = true)
-        sparks = 80
+        setSparks(80)
         composeRule.mainClock.advanceTimeByFrame()
         assertEquals(80, shown)
     }
