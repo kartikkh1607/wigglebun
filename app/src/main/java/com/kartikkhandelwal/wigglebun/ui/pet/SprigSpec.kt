@@ -78,4 +78,6 @@ internal val SprigSpec = PetSpec(
     sleepZAnchorLeft = Offset(33f, 36f),
     // HEAD on top of the bulb; the leaves poke out above a hat.
     accessoryAnchors = AccessorySpecs.DefaultAnchors + (AccessorySlot.HEAD to AccessoryAnchor(Offset(100f, 44f))),
+    // Its tap chirps and sigh (B2): a tiny sprout: the highest voice
+    voice = 1.5f,
 )
