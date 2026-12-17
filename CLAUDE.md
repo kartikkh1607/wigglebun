@@ -238,7 +238,7 @@ Animation:
 
 ## 9. Notifications
 
-- Channel `break_reminders` (default importance).
+- Channel `break_reminders_chirp` (default importance) with the pet's own chirp as its sound (`res/raw/reminder_chirp.ogg`, from `design/sounds/generate_sounds.py`). A channel's sound can't change after it exists, and the internal and closed-test builds created `break_reminders` with the default sound, so `ReminderNotifier.createChannel` deletes that one on start, carrying over its importance (a user who silenced or blocked reminders stays that way). Never reuse the old id.
 - Reminder text varies and is written from the pet's point of view, e.g. "[PetName] is getting stiff… 2-minute stretch?"
 - Actions: **Done** (marks break, reward), **Snooze 10 min**, **Skip**. Handled by a `BroadcastReceiver` → repository → refresh widget.
 - Ask `POST_NOTIFICATIONS` just-in-time (Android 13+).
