@@ -3,6 +3,7 @@ package com.kartikkhandelwal.wigglebun.ui.collection
 import com.kartikkhandelwal.wigglebun.domain.model.ActivePet
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
 import com.kartikkhandelwal.wigglebun.domain.rewards.PetPrices
+import com.kartikkhandelwal.wigglebun.domain.rewards.RewardRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -22,9 +23,9 @@ class CollectionMapperTest {
     @Test
     fun gridListsEveryPetCheapestFirstWithItsStatus() {
         val s = state(setOf(PetId.BUN, PetId.TOAST), active = PetId.TOAST, sparks = 0)
-        assertEquals(listOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS), s.pets.map { it.id })
-        assertEquals(listOf(PetStatus.OWNED, PetStatus.LOCKED, PetStatus.ACTIVE, PetStatus.LOCKED), s.pets.map { it.status })
-        assertEquals(listOf(0, 75, 150, 300), s.pets.map { it.price })
+        assertEquals(listOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI, PetId.SPRIG, PetId.COMET, PetId.EMBER), s.pets.map { it.id })
+        assertEquals(listOf(PetStatus.OWNED, PetStatus.LOCKED, PetStatus.ACTIVE, PetStatus.LOCKED, PetStatus.LOCKED, PetStatus.LOCKED, PetStatus.LOCKED, PetStatus.LOCKED), s.pets.map { it.status })
+        assertEquals(listOf(0, 75, 150, 300, 450, 600, 800, 0), s.pets.map { it.price })
         assertNull(s.sheet)
     }
 
@@ -39,7 +40,7 @@ class CollectionMapperTest {
 
     @Test
     fun pricesLiveInOnePlace() {
-        assertEquals(listOf(0, 75, 150, 300), PetId.entries.map(PetPrices::of))
+        assertEquals(listOf(0, 75, 150, 300, 450, null, 600, 800), PetId.entries.map(PetPrices::of))
         assertEquals("unlock:pip", PetPrices.unlockKey(PetId.PIP))
         assertEquals(PetId.NIMBUS, PetPrices.petForUnlockKey("unlock:nimbus"))
         assertNull(PetPrices.petForUnlockKey("break:2026-10-28:WALK"))
@@ -109,5 +110,23 @@ class CollectionMapperTest {
         assertFalse(saving.almostThere)
         assertFalse(saving.affordable)
         assertTrue(state(setOf(PetId.BUN), PetId.BUN, 19).nextPet!!.almostThere)
+    }
+
+    /** C2: Ember comes with a 14-day streak. It is never sold, never the "next pet", and stays once it has come. */
+    @Test
+    fun emberComesWithAStreakAndIsNeverSold() {
+        val rich = state(setOf(PetId.BUN), PetId.BUN, 10_000, sheetFor = PetId.EMBER)
+        assertEquals(SheetAction.KeepStreak(14), rich.sheet?.action)
+        assertEquals(14, rich.pets.last().streakDays)
+        assertEquals(PetId.EMBER, rich.pets.last().id)
+        // Every sparks pet adopted: no next pet to save for, even though Ember is still locked.
+        val sparksPets = setOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI, PetId.SPRIG, PetId.COMET)
+        assertNull(state(sparksPets, PetId.BUN, 0).nextPet)
+
+        assertEquals(setOf(PetId.BUN), PetPrices.ownedPets(listOf("unlock:ember"), emptyList()))
+        assertEquals(setOf(PetId.BUN, PetId.EMBER), PetPrices.ownedPets(emptyList(), listOf("milestone:3", "milestone:7", "milestone:14")))
+        assertEquals(setOf(PetId.BUN), PetPrices.ownedPets(emptyList(), listOf("milestone:3", "milestone:7")))
+        // Every streak pet's length is a lifetime milestone, so its ledger row exists once reached.
+        PetPrices.STREAK_PETS.values.forEach { days -> assertTrue(RewardRules.MILESTONES.any { it.days == days }) }
     }
 }

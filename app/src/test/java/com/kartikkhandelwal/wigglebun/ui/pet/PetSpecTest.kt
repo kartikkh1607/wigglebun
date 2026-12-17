@@ -3,7 +3,11 @@ package com.kartikkhandelwal.wigglebun.ui.pet
 import androidx.compose.ui.geometry.Offset
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
+import com.kartikkhandelwal.wigglebun.ui.theme.ChaiBlush
+import com.kartikkhandelwal.wigglebun.ui.theme.ChaiClay
+import com.kartikkhandelwal.wigglebun.ui.theme.ChaiClayEdge
 import com.kartikkhandelwal.wigglebun.ui.theme.NimbusLilac
+import com.kartikkhandelwal.wigglebun.ui.theme.PetBlush
 import com.kartikkhandelwal.wigglebun.ui.theme.NimbusLilacEdge
 import com.kartikkhandelwal.wigglebun.ui.theme.PetGrey
 import com.kartikkhandelwal.wigglebun.ui.theme.PetYellow
@@ -71,9 +75,11 @@ class PetSpecTest {
 
     @Test
     fun collectionPetsShareBunsSystem() {
-        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus).forEach { pet ->
+        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember, PetSpecs.Sprig, PetSpecs.Comet).forEach { pet ->
             assertEquals(bun.fillTop(0.55f), pet.fillTop(0.55f), 0.01f)
-            assertEquals(bun.feet, pet.feet)
+            // Same ground line for every pet; only Comet stands its feet further out, under its points.
+            assertEquals(bun.feet.map { it.cy }, pet.feet.map { it.cy })
+            if (pet != PetSpecs.Comet) assertEquals(bun.feet, pet.feet)
             assertEquals(bun.eyeLeft, pet.eyeLeft)
             assertEquals(bun.mouthAnchor, pet.mouthAnchor)
             assertEquals(bun.pivot, pet.pivot)
@@ -108,6 +114,35 @@ class PetSpecTest {
             assertEquals(3, silhouetteOvals.size) // three puffs unioned with the base
             assertEquals(86f, armsUp.first().cy)
         }
+        with(PetSpecs.Chai) {
+            assertEquals(ChaiClay, bodyColor)
+            assertEquals(ChaiClayEdge, bodyEdgeColor)
+            assertEquals(ChaiBlush, cheekColor)
+            assertEquals(Offset(150f, 72f), sweatAnchor)
+            assertEquals(Offset(160f, 30f), sleepZAnchor)
+            assertEquals(1, silhouetteOvals.size) // the cup's lip
+            assertEquals(86f, armsUp.first().cy)
+        }
+    }
+
+    /** C1: Chai's clay and cheeks stand apart from the drained grey, the other pets and the usual blush. */
+    @Test
+    fun chaiLooksLikeNoOtherPet() {
+        val chai = PetSpecs.Chai.bodyColor
+        assertTrue(chai != PetGrey)
+        PetId.entries.filter { it != PetId.CHAI }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != chai) }
+        assertTrue("deeper cheeks", ChaiBlush.red < PetBlush.red || ChaiBlush.green < PetBlush.green)
+    }
+
+    /** C1: Chai steams when happy, fainter when tired, not at all when stiff or asleep, puffs when celebrating. */
+    @Test
+    fun onlyChaiSteamsAndItFollowsTheMood() {
+        assertEquals(listOf(PetId.CHAI), PetId.entries.filter { PetSpecs.of(it).steam != null })
+        assertEquals(ExtraLevel.Lively, Mood.HAPPY.spec().extra)
+        assertEquals(ExtraLevel.Faint, Mood.TIRED.spec().extra)
+        assertEquals(ExtraLevel.None, Mood.STIFF.spec().extra)
+        assertEquals(ExtraLevel.None, Mood.SLEEPING.spec().extra)
+        assertEquals(ExtraLevel.Burst, Mood.CELEBRATE.spec().extra)
     }
 
     /** Pip's beak replaces the mouth; Toast's crust drains with the fill. Nobody else has either. */
@@ -127,5 +162,48 @@ class PetSpecTest {
         assertEquals(setOf(ArmPose.Shrug), PetSpecs.Toast.poseArmOffsets.keys)
         assertEquals(setOf(ArmPose.Shrug), PetSpecs.Nimbus.poseArmOffsets.keys)
     }
-}
 
+    /** C2: only Ember has a flame core; its tip starts at the fill's top, so a full Ember is all colour. */
+    @Test
+    fun emberHasTheOnlyFlameAndFillsToItsTip() {
+        assertEquals(listOf(PetId.EMBER), PetId.entries.filter { PetSpecs.of(it).flame != null })
+        val ember = PetSpecs.Ember
+        assertTrue(ember.bodyColor != PetGrey)
+        PetId.entries.filter { it != PetId.EMBER }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != ember.bodyColor) }
+        assertTrue(ember.bodyPath.startsWith("M100 36"))
+        assertEquals(ember.fillTopFull, 36f)
+    }
+
+    /** C3: only Sprig has leaves; they sit above the fill's top (so they drain on their own) and its pink is its own. */
+    @Test
+    fun sprigsLeavesDrainOnTheirOwn() {
+        assertEquals(listOf(PetId.SPRIG), PetId.entries.filter { PetSpecs.of(it).leaves != null })
+        val sprig = PetSpecs.Sprig
+        val leaves = sprig.leaves!!
+        leaves.leaves.forEach { assertTrue("a leaf reaches below the body's top", it.cy - it.ry < sprig.fillTopFull) }
+        assertTrue(leaves.wiltDeg > 0f)
+        assertTrue(sprig.bodyColor != PetGrey)
+        PetId.entries.filter { it != PetId.SPRIG }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != sprig.bodyColor) }
+    }
+
+    /** C4: only Comet has a tail and sparkles; its blue is its own; its shrug arms move clear of the points. */
+    @Test
+    fun cometHasTheOnlyTail() {
+        assertEquals(listOf(PetId.COMET), PetId.entries.filter { PetSpecs.of(it).tail != null })
+        val comet = PetSpecs.Comet
+        assertTrue(comet.tail!!.sparkles.isNotEmpty())
+        assertTrue(comet.bodyColor != PetGrey)
+        PetId.entries.filter { it != PetId.COMET }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != comet.bodyColor) }
+        assertEquals(setOf(ArmPose.Shrug), comet.poseArmOffsets.keys)
+    }
+
+    /** C4: Comet stands on its lower points, so the break poses' feet move out with its own feet. */
+    @Test
+    fun poseFeetFollowThePetsOwnFeet() {
+        val sit = PoseLayers.feet[FeetPose.Sit]!!
+        assertEquals(sit, PetGeometry.poseFeetOvals(PetSpecs.Bun, sit))
+        val comet = PetGeometry.poseFeetOvals(PetSpecs.Comet, sit)
+        assertEquals(listOf(60f, 140f), comet.map { it.cx })
+        assertEquals(sit.map { it.cy }, comet.map { it.cy })
+    }
+}

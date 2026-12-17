@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -29,6 +30,32 @@ private const val COLOR_BLEND_BAND = 6f
 private const val Z_LOOP_SEC = 2.4f
 private const val SWEAT_LOOP_SEC = 1.8f
 private const val CONFETTI_POP_SEC = 0.45f
+/** Ember's flicker: how far the core stretches and sways while idle, and how big it flares when celebrating. */
+private const val FLICKER_STRETCH = 0.08f
+private const val TWO_PI_F = (2 * PI).toFloat()
+private const val FLICKER_WIDEN = 0.05f
+private const val FLICKER_SWAY_DEG = 3f
+private const val FLARE_SCALE = 1.3f
+private const val FLARE_SEC = 2.4f
+/** Comet's tail swishes this often while idle; its sparkles pop in this far apart and are gone by [SPARKLE_END_SEC]. */
+private const val TAIL_SWISH_HZ = 0.6f
+private const val SPARKLE_STAGGER_SEC = 0.2f
+private const val SPARKLE_END_SEC = 2.6f
+private const val FLARE_UP_SEC = 0.3f
+private const val FLARE_DOWN_SEC = 0.8f
+
+/** Each steam wisp rises this far (viewBox units) and fades over one loop; the wisps take turns. */
+private const val STEAM_LOOP_SEC = 2.4f
+private const val STEAM_RISE = 10f
+private const val FAINT_STEAM_ALPHA = 0.5f
+/** A celebration's puffs pop out, then float up and fade before CELEBRATE's 3 s are up. */
+private const val PUFF_POP_SEC = 0.4f
+private const val PUFF_FADE_FROM_SEC = 1.6f
+private const val PUFF_FADE_SEC = 0.8f
+private const val PUFF_RISE_PER_SEC = 8f
+
+/** A celebration's spin turns about this point, this far above the ground (viewBox units): about the body's middle. */
+private const val SPIN_PIVOT_HEIGHT = 72f
 
 /**
  * Draws one frame of the pet, layer by layer in SVG order (feet, arms, silhouette fill,
@@ -70,6 +97,8 @@ internal fun DrawScope.drawPet(
 
         withTransform({
             translate(0f, motion.jumpY)
+            // A celebration's spin turns the whole pet about its middle, feet included (it is in the air).
+            if (motion.spinDeg != 0f) rotate(motion.spinDeg, Offset(spec.pivot.x, spec.groundY - SPIN_PIVOT_HEIGHT))
             scale(motion.jumpScaleX, motion.jumpScaleY, Offset(spec.pivot.x, spec.groundY))
         }) {
             // Feet stay planted: they don't lean, breathe or take the pose transform (CLAUDE.md §7).
@@ -80,11 +109,11 @@ internal fun DrawScope.drawPet(
             withTransform({
                 // Mood lean tips the whole body over the feet; a pose rotation (neck stretch)
                 // turns only the upper body about the lower torso, as in neck_stretch_frames.svg.
-                rotate(leanDeg, spec.pivot)
+                rotate(leanDeg + motion.rubDeg + motion.swayDeg, spec.pivot)
                 // Skipped at 0: an identity rotate about another pivot still shifts anti-aliasing.
                 if (poseRotation != 0f) rotate(poseRotation, spec.torsoPivot)
                 translate(0f, poseLift - motion.bobAmplitude * breath)
-                scale(poseScaleX, poseScaleY * (1f + motion.breathAmplitude * breath), spec.pivot)
+                scale(poseScaleX, poseScaleY * (1f + motion.breathAmplitude * breath + motion.momentStretch), spec.pivot)
             }) {
                 drawBody(geometry, spec, mood, pose, energy, fillTop, motion, still, accessories)
             }
@@ -105,18 +134,32 @@ private fun DrawScope.drawBody(
     still: Boolean,
     accessories: List<AccessoryId>,
 ) {
-    val armPose = pose?.arms ?: mood.arms
+    // A comet's tail streams from behind the body (Comet).
+    val tail = spec.tail
+    val tailPath = geometry.tail
+    if (tail != null && tailPath != null) drawTail(tail, tailPath, mood.extra, fillTop, motion, still)
+    // Leaves grow behind the head (Sprig): drawn first, so the body covers their stems.
+    val leaves = spec.leaves
+    if (leaves != null) drawLeaves(geometry, leaves, energy)
+    // A celebration's wave and a greeting's stretch set the arms; a pose's own arms win.
+    val armPose = pose?.arms ?: motion.waveArms ?: if (motion.greetArmsUp) ArmPose.Up else mood.arms
     val arms = geometry.arms[armPose.ordinal]
     // Rolled-back arms sit behind the body in the darker edge colour (more_stretch_frames.svg).
     val armColor = if (armPose == ArmPose.RollBack) spec.bodyEdgeColor else partColor(spec, spec.armsColoredAbove, fillTop)
     val armsInFront = pose?.armsInFront == true
-    if (!armsInFront) drawPath(arms, armColor)
+    // A back rub moves the arms with the wiggle (0 otherwise).
+    val armsDx = motion.armsDx
+    val armsDy = motion.armsDy
+    if (!armsInFront) translate(armsDx, armsDy) { drawPath(arms, armColor) }
+    // An ear twitch draws the pet with that ear flicked.
+    val twitch = motion.earTwitch && pose == null
+    val silhouette = if (twitch) geometry.silhouetteTwitch ?: geometry.silhouette else geometry.silhouette
 
     // Energy fill: grey silhouette, body colour from fillTop down, darker edge line at fillTop.
     // The fill rects are drawn SrcAtop inside a layer holding only the silhouette, instead of
     // clipping: a rotated clip is not anti-aliased, which made the fill line jagged when leaning.
     drawIntoCanvas { canvas -> canvas.saveLayer(geometry.viewBox, geometry.layerPaint) }
-    drawPath(geometry.silhouette, spec.drainedColor)
+    drawPath(silhouette, spec.drainedColor)
     drawRect(
         color = spec.bodyColor,
         topLeft = Offset(0f, fillTop),
@@ -135,34 +178,60 @@ private fun DrawScope.drawBody(
     val crustStroke = geometry.crustStroke
     if (crust != null && crustStroke != null) drawCrust(geometry, crust, crustStroke, fillTop)
     drawIntoCanvas { canvas -> canvas.restore() }
+    val flame = spec.flame
+    val core = geometry.flameCore
+    if (flame != null && core != null) drawFlameCore(flame, core, mood.extra, fillTop, motion, still)
+    // A celebrating comet twinkles (Comet).
+    val sparkle = geometry.sparkle
+    if (tail != null && sparkle != null && mood.extra == ExtraLevel.Burst) drawSparkles(tail, sparkle, motion, still)
+    // Steam rises from the rim (Chai); a hat covers the rim, so none then.
+    val steam = spec.steam
+    if (steam != null && accessories.none { it.slot == AccessorySlot.HEAD }) drawSteam(geometry, steam, mood.extra, motion, still)
     // Accessories keep their colour (they don't drain); a scarf sits on the body, under the face.
     drawAccessories(spec, accessories, AccessorySlot.NECK)
     if (energy < 1f && accessories.any { it.slot == AccessorySlot.NECK }) drawFillEdgeOverNeck(geometry, spec, fillTop)
     // Hands on the lap (sit pose) are drawn over the body.
-    if (armsInFront) drawPath(arms, armColor)
+    if (armsInFront) translate(armsDx, armsDy) { drawPath(arms, armColor) }
 
-    drawPath(geometry.earsInner, spec.earInnerColor)
+    drawPath(if (twitch) geometry.earsInnerTwitch ?: geometry.earsInner else geometry.earsInner, spec.earInnerColor)
 
-    val eyeLine = geometry.eyeLines[(pose?.eyes ?: mood.eyes).ordinal]
-    if (eyeLine == null) {
-        scale(1f, 1f - 0.9f * motion.blink, Offset(spec.pivot.x, spec.eyeLeft.y)) {
-            drawPath(geometry.eyeDots, spec.featureColor)
+    // Idle actions change the eyes: closed through a yawn, squeezed through a back rub. A pose's own eyes win.
+    val eyes = pose?.eyes ?: when {
+        motion.yawn > YAWN_EYES_CLOSED -> EyeShape.Closed
+        motion.squeeze -> EyeShape.Squeeze
+        else -> mood.eyes
+    }
+    val eyeLine = geometry.eyeLines[eyes.ordinal]
+    // Looking aside or at something on screen moves only the eyes.
+    translate(motion.eyeDx, motion.eyeDy) {
+        if (eyeLine == null) {
+            scale(1f, 1f - 0.9f * motion.blink, Offset(spec.pivot.x, spec.eyeLeft.y)) {
+                drawPath(geometry.eyeDots, spec.featureColor)
+            }
+        } else {
+            drawPath(eyeLine, spec.featureColor, style = geometry.eyeStroke)
         }
-    } else {
-        drawPath(eyeLine, spec.featureColor, style = geometry.eyeStroke)
     }
 
     drawPath(geometry.cheeks, spec.cheekColor)
     // Glasses go under the mouth: Pip's beak sits right below the bridge and must show whole.
     drawAccessories(spec, accessories, AccessorySlot.FACE)
 
-    val mouth = geometry.mouths[mood.mouth.ordinal]
+    val yawning = motion.yawn > 0f && pose == null
     val beak = spec.beak
-    if (beak != null) {
-        drawPath(mouth, beak.color) // a beak is filled only, as in pip_<mood>.svg
+    if (yawning && beak == null) {
+        // The yawn's O grows from nothing to its full size and back.
+        scale(motion.yawn, motion.yawn, geometry.yawnMouthCentre) { drawPath(geometry.yawnMouth, spec.featureColor) }
     } else {
-        if (mood.mouth.filled) drawPath(mouth, spec.featureColor)
-        drawPath(mouth, spec.featureColor, style = geometry.mouthStroke)
+        // A yawning beak opens wide while the yawn is at its widest.
+        val shape = if (yawning && motion.yawn > YAWN_EYES_CLOSED) MouthShape.Open else mood.mouth
+        val mouth = geometry.mouths[shape.ordinal]
+        if (beak != null) {
+            drawPath(mouth, beak.color) // a beak is filled only, as in pip_<mood>.svg
+        } else {
+            if (shape.filled) drawPath(mouth, spec.featureColor)
+            drawPath(mouth, spec.featureColor, style = geometry.mouthStroke)
+        }
     }
     drawAccessories(spec, accessories, AccessorySlot.HEAD)
 
@@ -175,6 +244,138 @@ private fun DrawScope.drawBody(
             alpha = if (t < 0.15f) t / 0.15f else 1f - ((t - 0.15f) / 0.85f).let { it * it }
         }
         translate(0f, dy) { drawPath(geometry.sweatDrop, spec.sweatColor, alpha = alpha) }
+    }
+}
+
+/** Comet's tail: swishes about its root while idle (half when tired, still when stiff or asleep). */
+private fun DrawScope.drawTail(tail: TailSpec, path: Path, level: ExtraLevel, fillTop: Float, motion: PetMotion, still: Boolean) {
+    val color = if (fillTop < tail.coloredAbove) tail.color else tail.drainedColor
+    val strength = when (level) {
+        ExtraLevel.None -> 0f
+        ExtraLevel.Faint -> 0.5f
+        ExtraLevel.Lively, ExtraLevel.Burst -> 1f
+    }
+    val swish = if (still) 0f else strength * tail.swishDeg * sin(TWO_PI_F * TAIL_SWISH_HZ * motion.loopSec)
+    rotate(swish, tail.pivot) { drawPath(path, color) }
+}
+
+/**
+ * Comet's celebration sparkles: each pops in on its own beat, twinkles and fades before the 3 s
+ * are up. Still frames show them all.
+ */
+private fun DrawScope.drawSparkles(tail: TailSpec, sparkle: Path, motion: PetMotion, still: Boolean) {
+    val c = motion.celebrateSec
+    if (!still && (c < 0f || c >= SPARKLE_END_SEC)) return
+    tail.sparkles.forEachIndexed { i, s ->
+        var size = s.scale
+        var alpha = 1f
+        if (!still) {
+            val t = ((c - i * SPARKLE_STAGGER_SEC) / (SPARKLE_END_SEC - i * SPARKLE_STAGGER_SEC)).coerceIn(0f, 1f)
+            if (t <= 0f) return@forEachIndexed
+            size = s.scale * sin(PI.toFloat() * t) * (0.8f + 0.2f * sin(TWO_PI_F * 3f * c))
+            alpha = sin(PI.toFloat() * t)
+        }
+        withTransform({
+            translate(s.x, s.y)
+            scale(size, size, Offset.Zero)
+        }) { drawPath(sparkle, tail.sparkleColor, alpha = alpha) }
+    }
+}
+
+/**
+ * Sprig's leaves at [energy]: green at full energy, blending to grey and wilting down and out as
+ * it drops (the energy tween makes them perk up again after a break).
+ */
+private fun DrawScope.drawLeaves(geometry: PetGeometry, leaves: LeavesSpec, energy: Float) {
+    val e = energy.coerceIn(0f, 1f)
+    val color = lerp(leaves.drainedColor, leaves.color, e)
+    geometry.leaves.forEachIndexed { i, leaf ->
+        val cx = leaves.leaves[i].cx
+        val side = when {
+            cx < leaves.base.x -> -1f
+            cx > leaves.base.x -> 1f
+            else -> 0.5f
+        }
+        rotate((1f - e) * leaves.wiltDeg * side, leaves.base) { drawPath(leaf, color) }
+    }
+}
+
+/**
+ * Ember's flame core: in its colour while the fill reaches it, pale when drained. While idle it
+ * flickers (stretching, widening and swaying about its base; half as much when tired, still when
+ * stiff or asleep); when celebrating it flares up and settles. Still frames show the rest pose,
+ * flared for a celebration.
+ */
+private fun DrawScope.drawFlameCore(flame: FlameSpec, core: Path, level: ExtraLevel, fillTop: Float, motion: PetMotion, still: Boolean) {
+    val color = if (fillTop < flame.coloredAbove) flame.color else flame.drainedColor
+    var scaleX = 1f
+    var scaleY = 1f
+    var sway = 0f
+    when (level) {
+        ExtraLevel.None -> Unit
+        ExtraLevel.Faint, ExtraLevel.Lively -> if (!still) {
+            val k = if (level == ExtraLevel.Faint) 0.5f else 1f
+            val t = motion.loopSec
+            scaleY = 1f + k * FLICKER_STRETCH * (0.7f * sin(TWO_PI_F * 2.3f * t + 1f) + 0.3f * sin(TWO_PI_F * 5.1f * t))
+            scaleX = 1f + k * FLICKER_WIDEN * sin(TWO_PI_F * 1.7f * t)
+            sway = k * FLICKER_SWAY_DEG * sin(TWO_PI_F * 1.3f * t)
+        }
+        ExtraLevel.Burst -> {
+            val c = motion.celebrateSec
+            val flare = when {
+                still -> 1f
+                c < 0f || c >= FLARE_SEC -> 0f
+                // Up in 0.3 s, held, then back down over the last 0.8 s.
+                else -> min(1f, c / FLARE_UP_SEC) * (1f - ((c - (FLARE_SEC - FLARE_DOWN_SEC)) / FLARE_DOWN_SEC).coerceIn(0f, 1f))
+            }
+            scaleX = 1f + (FLARE_SCALE - 1f) * flare
+            scaleY = scaleX
+        }
+    }
+    withTransform({
+        if (sway != 0f) rotate(sway, flame.base)
+        if (scaleX != 1f || scaleY != 1f) scale(scaleX, scaleY, flame.base)
+    }) {
+        drawPath(core, color)
+    }
+}
+
+/**
+ * Chai's steam for [level]: wisps that rise and fade one after another (fainter when tired), or a
+ * celebration's puffs that pop out, float up and fade. Still frames show the wisps or puffs at rest.
+ */
+private fun DrawScope.drawSteam(geometry: PetGeometry, steam: SteamSpec, level: ExtraLevel, motion: PetMotion, still: Boolean) {
+    when (level) {
+        ExtraLevel.None -> Unit
+        ExtraLevel.Faint, ExtraLevel.Lively -> {
+            val stroke = geometry.steamStroke ?: return
+            val strength = if (level == ExtraLevel.Faint) FAINT_STEAM_ALPHA else 1f
+            geometry.steamWisps.forEachIndexed { i, wisp ->
+                var dy = 0f
+                var alpha = 1f
+                if (!still) {
+                    val t = ((motion.loopSec / STEAM_LOOP_SEC) + i.toFloat() / geometry.steamWisps.size) % 1f
+                    dy = -STEAM_RISE * (t - 0.5f)
+                    alpha = sin(PI.toFloat() * t)
+                }
+                translate(0f, dy) { drawPath(wisp, steam.color, alpha = alpha * strength, style = stroke) }
+            }
+        }
+        ExtraLevel.Burst -> {
+            val c = motion.celebrateSec
+            if (!still && (c < 0f || c >= PUFF_FADE_FROM_SEC + PUFF_FADE_SEC)) return
+            val pop = if (still) 1f else (c / PUFF_POP_SEC).coerceIn(0f, 1f)
+            val rise = if (still) 0f else -PUFF_RISE_PER_SEC * c
+            val alpha = if (still) 1f else 1f - ((c - PUFF_FADE_FROM_SEC) / PUFF_FADE_SEC).coerceIn(0f, 1f)
+            steam.puffs.forEach { puff ->
+                drawOval(
+                    steam.color,
+                    topLeft = Offset(puff.cx - puff.rx * pop, puff.cy - puff.ry * pop + rise),
+                    size = Size(2 * puff.rx * pop, 2 * puff.ry * pop),
+                    alpha = alpha,
+                )
+            }
+        }
     }
 }
 

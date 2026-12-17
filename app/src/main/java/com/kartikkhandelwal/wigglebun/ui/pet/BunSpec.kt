@@ -59,16 +59,27 @@ object PetSpecs {
         sleepZAnchor = Offset(150f, 40f),
         sleepZStep = Offset(20f, -20f),
         sleepZAnchorLeft = Offset(39f, 46f),
+        // Bun has ears: the left one flicks outward about its root while idle.
+        idleActions = IdleAction.entries.toSet(),
+        earTwitch = EarTwitchSpec(silhouetteOval = 0, innerOval = 0, pivot = Offset(74f, 66f), degrees = -16f),
     )
 
     val Pip: PetSpec get() = PipSpec
     val Toast: PetSpec get() = ToastSpec
     val Nimbus: PetSpec get() = NimbusSpec
+    val Chai: PetSpec get() = ChaiSpec
+    val Ember: PetSpec get() = EmberSpec
+    val Sprig: PetSpec get() = SprigSpec
+    val Comet: PetSpec get() = CometSpec
 
     fun of(pet: PetId): PetSpec = when (pet) {
         PetId.BUN -> Bun
         PetId.PIP -> Pip
         PetId.TOAST -> Toast
         PetId.NIMBUS -> Nimbus
+        PetId.CHAI -> Chai
+        PetId.EMBER -> Ember
+        PetId.SPRIG -> Sprig
+        PetId.COMET -> Comet
     }
 }

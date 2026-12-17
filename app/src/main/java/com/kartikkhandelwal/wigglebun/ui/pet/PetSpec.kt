@@ -17,6 +17,16 @@ data class OvalSpec(
     val rotationDeg: Float = 0f,
 )
 
+/**
+ * An ear the pet can twitch while idle: [silhouetteOval] (in [PetSpec.silhouetteOvals]) and
+ * [innerOval] (in [PetSpec.earsInner]) turn [degrees] about [pivot], the ear's root on the head.
+ */
+@Immutable
+data class EarTwitchSpec(val silhouetteOval: Int, val innerOval: Int, val pivot: Offset, val degrees: Float)
+
+/** What every pet can do while idle; flicking an ear needs ears ([PetSpec.earTwitch]). */
+val CommonIdleActions: Set<IdleAction> = IdleAction.entries.toSet() - IdleAction.EarTwitch
+
 /** Which side of the head the sleeping z's float on. */
 enum class SleepZSide { RIGHT, LEFT }
 
@@ -33,6 +43,53 @@ data class BeakSpec(val closedPath: String, val openPath: String, val color: Col
  */
 @Immutable
 data class CrustSpec(val width: Float, val color: Color, val drainedColor: Color)
+
+/**
+ * Steam rising from a pet (Chai's cup): [wisps] are stroked S-curves (absolute viewBox path data)
+ * that rise and fade on a loop; [puffs] are the round clouds a celebration blows out instead.
+ * How much shows follows the mood ([MoodSpec.steam]). Never drained; hidden under a hat.
+ */
+@Immutable
+data class SteamSpec(val wisps: List<String>, val puffs: List<OvalSpec>, val width: Float, val color: Color)
+
+/**
+ * A flame's core (Ember): [path] (absolute viewBox data) in [color] while the fill reaches it
+ * (fillTop above [coloredAbove]), in [drainedColor] otherwise. It flickers about [base] while
+ * idle and flares when celebrating ([MoodSpec.extra]).
+ */
+@Immutable
+data class FlameSpec(val path: String, val base: Offset, val coloredAbove: Float, val color: Color, val drainedColor: Color)
+
+/**
+ * A draining top layer (Sprig's leaves), the counterpart of Toast's crust for parts above the
+ * fill's top, which the fill never reaches: the [leaves] blend from [drainedColor] to [color] with
+ * energy, and wilt as it drops, each side leaf turning down and out by up to [wiltDeg] about
+ * [base] (a middle leaf half as far). A break refills the energy, so they perk up with it.
+ */
+@Immutable
+data class LeavesSpec(val leaves: List<OvalSpec>, val base: Offset, val wiltDeg: Float, val color: Color, val drainedColor: Color)
+
+/** One twinkle around a celebrating Comet: where it sits and how big ([TailSpec.sparkles]). */
+@Immutable
+data class SparkleSpec(val x: Float, val y: Float, val scale: Float)
+
+/**
+ * A comet's tail (Comet): [path] (absolute viewBox data) drawn behind the body, in [color] while
+ * the fill is above [coloredAbove] (as the arms) and [drainedColor] after. It swishes about
+ * [pivot] by up to [swishDeg] while idle ([MoodSpec.extra]; half when tired, still when stiff or
+ * asleep), and when celebrating [sparkles] twinkle around the pet in [sparkleColor].
+ */
+@Immutable
+data class TailSpec(
+    val path: String,
+    val pivot: Offset,
+    val swishDeg: Float,
+    val coloredAbove: Float,
+    val color: Color,
+    val drainedColor: Color,
+    val sparkles: List<SparkleSpec>,
+    val sparkleColor: Color,
+)
 
 /**
  * Everything needed to draw one pet with [PetView]. All coordinates are in the pet's SVG
@@ -66,6 +123,10 @@ data class PetSpec(
     val cheeks: List<OvalSpec>,
     val beak: BeakSpec? = null,
     val crust: CrustSpec? = null,
+    val steam: SteamSpec? = null,
+    val flame: FlameSpec? = null,
+    val leaves: LeavesSpec? = null,
+    val tail: TailSpec? = null,
 
     val bodyColor: Color,
     val bodyEdgeColor: Color,
@@ -107,6 +168,15 @@ data class PetSpec(
     val sleepZAnchorLeft: Offset,
     /** Where each accessory slot sits on this pet (AccessorySpecs); only HEAD differs between pets. */
     val accessoryAnchors: Map<AccessorySlot, AccessoryAnchor> = AccessorySpecs.DefaultAnchors,
+    /** The small things this pet does while idle ([IdleAction], [PetMotion]). */
+    val idleActions: Set<IdleAction> = CommonIdleActions,
+    /** The ear an [IdleAction.EarTwitch] flicks; null for a pet without ears. */
+    val earTwitch: EarTwitchSpec? = null,
+    /**
+     * The pet's voice (B2): its tap chirps and sigh play this much faster (higher) or slower
+     * (lower) than recorded, SoundPool's rate, 0.5–2. Bun is 1.
+     */
+    val voice: Float = 1f,
 ) {
     fun fillTop(energy: Float): Float = fillTopFull + (1f - energy.coerceIn(0f, 1f)) * fillRange
 }

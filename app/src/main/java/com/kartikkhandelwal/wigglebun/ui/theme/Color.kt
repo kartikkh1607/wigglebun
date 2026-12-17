@@ -122,6 +122,32 @@ val ToastCrust = Color(0xFFC98F4E)
 val ToastCrustDrained = Color(0xFFD6CFC4)
 val NimbusLilac = Color(0xFFC9B8F2)
 val NimbusLilacEdge = Color(0xFFB39FE6)
+val ChaiClay = Color(0xFFE39A72)
+val ChaiClayEdge = Color(0xFFCC8158)
+/** Chai's cheeks: deeper than [PetBlush] so they show on the clay. */
+val ChaiBlush = Color(0xFFE0745A)
+/** Chai's steam: a soft lilac grey that shows on cream, mint and white. */
+val ChaiSteam = Color(0xFFC9BFD3)
+val EmberCoral = Color(0xFFF7845E)
+val EmberCoralEdge = Color(0xFFE5683F)
+/** Ember's cheeks: a warm yellow, as the usual blush would vanish on the coral. */
+val EmberCheek = Color(0xFFFFD27A)
+/** Ember's flame core while drained: a pale cream inside the grey. */
+val EmberCoreDrained = Color(0xFFF1EAE0)
+val SprigPink = Color(0xFFF2A7BC)
+val SprigPinkEdge = Color(0xFFE48CA5)
+/** Sprig's cheeks: a deeper pink, so they show on the radish. */
+val SprigCheek = Color(0xFFE7739A)
+val SprigLeaf = Color(0xFF8CCB7E)
+/** Sprig's leaves at no energy: a warm grey beside the drained body. */
+val SprigLeafDrained = Color(0xFFD9D4CB)
+val CometBlue = Color(0xFF8EC5F0)
+val CometBlueEdge = Color(0xFF6FAEE3)
+/** Comet's cheeks: a rosy pink that shows on the sky blue. */
+val CometCheek = Color(0xFFF49AB0)
+val CometTail = Color(0xFFCFE6FA)
+/** Comet's tail once the fill drops below the arms: a pale warm grey. */
+val CometTailDrained = Color(0xFFECE9E3)
 
 // Accessories (design/accessories/acc_*.svg).
 val AccessoryPetal = Color(0xFFF4A3C0)

@@ -66,6 +66,9 @@ class CollectionScreenshotTest {
 
     @Test fun sheetActive() = capture("sheet_active", sheet(states.sheet(states.OnlyBun, PetId.BUN)))
 
+    /** C2: Ember is never sold: its sheet says how it comes. */
+    @Test fun sheetStreakPet() = capture("sheet_streak_pet", sheet(states.sheet(states.OneAffordable, PetId.EMBER)))
+
     @Test fun sheetConfirm() = capture("sheet_confirm", sheet(states.sheet(states.OneAffordable, PetId.PIP, SheetStep.CONFIRM)))
 
     /** Just adopted: Pip is with you, celebrating in the sheet (the still frame shows the confetti). */
@@ -81,6 +84,9 @@ class CollectionScreenshotTest {
             ),
         ),
     )
+
+    /** The adoption reveal (A9) for every pet: grey silhouette, half filled, full colour and jumping. */
+    @Test fun adoptionReveal() = capture("adoption_reveal") { AdoptionRevealPreview() }
 
     /** The real Material bottom sheet in its own window, over the grid. */
     @OptIn(ExperimentalRoborazziApi::class)

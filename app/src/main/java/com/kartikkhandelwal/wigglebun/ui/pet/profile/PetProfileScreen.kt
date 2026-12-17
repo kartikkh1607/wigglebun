@@ -124,7 +124,7 @@ private fun PetProfileContent(state: PetProfileUiState, modifier: Modifier) {
                 spec = state.pet.spec,
                 name = name,
                 accessories = state.pet.wearing,
-                modifier = Modifier.size(P.PetSize).bunTap(state.mood, name),
+                modifier = Modifier.size(P.PetSize).bunTap(state.mood, name, state.pet.spec.voice),
             )
         }
         // The name alone: one line, cut with "…" if it must be (TalkBack reads it whole).

@@ -9,7 +9,8 @@ import org.junit.Test
 
 /**
  * The price table against simulated users (CLAUDE.md §5.4): work days until each pet can be
- * adopted, buying Pip, then Toast, then Nimbus. Every simulated day is a work day.
+ * adopted, buying the pets sold for sparks cheapest first (Pip, Toast, Nimbus, Chai, Sprig, Comet;
+ * Ember comes with a 14-day streak and is never bought). Every simulated day is a work day.
  */
 class EconomyTest {
 
@@ -33,7 +34,7 @@ class EconomyTest {
 
     /** The work day each purchase becomes affordable, buying [prices] in order. */
     private fun daysToAfford(types: List<BreakType>, prices: List<Int>): List<Int> {
-        val totals = earnings(types, days = 120)
+        val totals = earnings(types, days = 300)
         var spent = 0
         return prices.map { price ->
             spent += price
@@ -41,7 +42,7 @@ class EconomyTest {
         }
     }
 
-    private val petPrices = listOf(PetId.PIP, PetId.TOAST, PetId.NIMBUS).map(PetPrices::of)
+    private val petPrices = PetId.entries.mapNotNull(PetPrices::of).filter { it > 0 }.sorted()
 
     /** The v1 accessories, cheapest first (CLAUDE.md §6.5). */
     private val accessoryPrices = AccessoryId.entries.map { it.price }.sorted()
@@ -53,23 +54,28 @@ class EconomyTest {
         daysToAfford(types, petPrices + accessoryPrices).drop(petPrices.size)
 
     @Test
+    fun petsForSparksCheapestFirst() {
+        assertEquals(listOf(75, 150, 300, 450, 600, 800), petPrices)
+    }
+
+    @Test
     fun workDaysToEachPet() {
-        assertEquals(listOf(8, 23, 53), daysToEachPet(noStreak))
-        assertEquals(listOf(4, 11, 24), daysToEachPet(light))
-        assertEquals(listOf(3, 7, 15), daysToEachPet(normal))
-        assertEquals(listOf(2, 6, 12), daysToEachPet(heavy))
+        assertEquals(listOf(8, 23, 53, 98, 158, 238), daysToEachPet(noStreak))
+        assertEquals(listOf(4, 11, 24, 37, 61, 97), daysToEachPet(light))
+        assertEquals(listOf(3, 7, 15, 30, 47, 69), daysToEachPet(normal))
+        assertEquals(listOf(2, 6, 12, 21, 30, 49), daysToEachPet(heavy))
     }
 
     /**
-     * The spark sink after the pets (CLAUDE.md §6.5): with the 4 v1 accessories a normal user
-     * keeps buying until about work day 30; the post-launch batch is meant to stretch that to ~8 weeks.
+     * The spark sink after the pets (CLAUDE.md §6.5): with six pets for sparks and the 4 v1
+     * accessories, a normal user keeps buying until about work day 83.
      */
     @Test
     fun workDaysToEachAccessoryAfterThePets() {
-        assertEquals(listOf(58, 65, 75, 88), daysToEachAccessory(noStreak))
-        assertEquals(listOf(27, 30, 30, 31), daysToEachAccessory(light))
-        assertEquals(listOf(17, 20, 24, 29), daysToEachAccessory(normal))
-        assertEquals(listOf(13, 14, 15, 18), daysToEachAccessory(heavy))
+        assertEquals(listOf(243, 250, 260, 273), daysToEachAccessory(noStreak))
+        assertEquals(listOf(101, 106, 112, 120), daysToEachAccessory(light))
+        assertEquals(listOf(71, 74, 78, 83), daysToEachAccessory(normal))
+        assertEquals(listOf(51, 52, 55, 58), daysToEachAccessory(heavy))
     }
 
     /** The exploit the lifetime milestones close: breaking a streak on purpose never pays more. */

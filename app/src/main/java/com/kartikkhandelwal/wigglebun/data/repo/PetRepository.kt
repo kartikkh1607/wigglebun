@@ -10,6 +10,7 @@ import com.kartikkhandelwal.wigglebun.domain.model.PetId
 import com.kartikkhandelwal.wigglebun.domain.model.SparkReason
 import com.kartikkhandelwal.wigglebun.domain.rewards.AccessoryPurchases
 import com.kartikkhandelwal.wigglebun.domain.rewards.PetPrices
+import com.kartikkhandelwal.wigglebun.domain.rewards.RewardRules
 import com.kartikkhandelwal.wigglebun.widget.WidgetRefresher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -26,6 +27,9 @@ sealed interface AdoptResult {
     data object AlreadyOwned : AdoptResult
 
     data class NotEnoughSparks(val missing: Int) : AdoptResult
+
+    /** A pet that comes with a streak, not sparks (Ember), and hasn't come yet: nothing charged. */
+    data object NotForSale : AdoptResult
 }
 
 sealed interface BuyResult {
@@ -51,9 +55,12 @@ class PetRepository @Inject constructor(
     private val clock: AppClock,
     private val widget: WidgetRefresher,
 ) {
-    val owned: Flow<Set<PetId>> = wallet.keysStartingWith(PetPrices.UNLOCK_PREFIX)
-        .map(PetPrices::ownedPets)
-        .distinctUntilChanged()
+    val owned: Flow<Set<PetId>> = combine(
+        wallet.keysStartingWith(PetPrices.UNLOCK_PREFIX),
+        // A streak pet comes with its lifetime milestone (C2): that row is never removed.
+        wallet.keysStartingWith(RewardRules.MILESTONE_PREFIX),
+        PetPrices::ownedPets,
+    ).distinctUntilChanged()
 
     val ownedAccessories: Flow<Set<AccessoryId>> = wallet.keysStartingWith(AccessoryPurchases.PREFIX)
         .map(AccessoryPurchases::owned)
@@ -80,10 +87,15 @@ class PetRepository @Inject constructor(
 
     /** Pays for [pet] once and makes it the active pet; refuses if the sparks don't cover it. */
     suspend fun adopt(pet: PetId): AdoptResult {
+        val price = PetPrices.of(pet)
         val result = if (pet == PetId.Starter) {
             AdoptResult.AlreadyOwned
+        } else if (price == null) {
+            // Never sold: only the streak brings it.
+            if (pet !in owned.first()) return AdoptResult.NotForSale
+            AdoptResult.AlreadyOwned
         } else {
-            when (val outcome = wallet.spend(PetPrices.unlockKey(pet), PetPrices.of(pet), SparkReason.UNLOCK, clock.instant())) {
+            when (val outcome = wallet.spend(PetPrices.unlockKey(pet), price, SparkReason.UNLOCK, clock.instant())) {
                 SpendOutcome.Spent -> AdoptResult.Adopted
                 SpendOutcome.AlreadyPaid -> AdoptResult.AlreadyOwned
                 is SpendOutcome.Insufficient -> return AdoptResult.NotEnoughSparks(outcome.missing)

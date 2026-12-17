@@ -19,6 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +64,7 @@ private const val POSE_DAMPING = 0.6f
  * @param pose break-session pose (CLAUDE.md §7); its rotation, scale and lift spring from the
  *   previous pose, its arm / eye / feet layers swap at once. Null = the mood alone.
  * @param accessories what the pet wears (at most one per slot); not on locked pets or the widget.
+ * @param energyTweenMillis how long an energy change takes to fill or drain (CLAUDE.md §5.2: ≥ 600 ms).
  */
 @Composable
 fun PetView(
@@ -73,11 +77,23 @@ fun PetView(
     sleepZSide: SleepZSide = SleepZSide.RIGHT,
     pose: PoseSpec? = null,
     accessories: List<AccessoryId> = emptyList(),
+    /**
+     * Where something on screen has the pet's attention, as a direction from the pet (-1..1 each
+     * way, y down), or [Offset.Unspecified]. The eyes ease there and back. Animated pets only.
+     */
+    lookAt: Offset = Offset.Unspecified,
+    /** Each increase makes the pet hop once (not the value it starts with). Animated pets only. */
+    hopSignal: Int = 0,
+    /** Each increase: one sigh (the body sinks a little). Animated pets only. */
+    sighSignal: Int = 0,
+    /** Each increase: one greeting, a stretch and a yawn. Animated pets only. */
+    greetSignal: Int = 0,
+    energyTweenMillis: Int = ENERGY_TWEEN_MS,
 ) {
     val moodSpec = mood.spec()
     val energyState = animateFloatAsState(
         targetValue = energy.coerceIn(0f, 1f),
-        animationSpec = if (animated) tween(ENERGY_TWEEN_MS, easing = FastOutSlowInEasing) else snap(),
+        animationSpec = if (animated) tween(energyTweenMillis, easing = FastOutSlowInEasing) else snap(),
         label = "petEnergy",
     )
     val leanState = animateFloatAsState(
@@ -97,12 +113,34 @@ fun PetView(
 
     val geometry = rememberPetGeometry(spec)
 
-    val motion = remember { PetMotion() }
+    val celebrations = LocalCelebrationPicker.current
+    val motion = remember(celebrations) { PetMotion(celebrations = celebrations) }
     val currentMood by rememberUpdatedState(mood)
+    val currentPosed by rememberUpdatedState(pose != null)
+    val currentActions by rememberUpdatedState(spec.idleActions)
+    val currentLookAt by rememberUpdatedState(lookAt)
+    // Hops for a signal that went up while this pet was on screen, never for the starting value.
+    var hoppedFor by remember { mutableIntStateOf(hopSignal) }
+    LaunchedEffect(hopSignal) {
+        if (hopSignal > hoppedFor && animated) motion.requestHop()
+        hoppedFor = hopSignal
+    }
+    var sighedFor by remember { mutableIntStateOf(sighSignal) }
+    LaunchedEffect(sighSignal) {
+        if (sighSignal > sighedFor && animated) motion.requestSigh()
+        sighedFor = sighSignal
+    }
+    var greetedFor by remember { mutableIntStateOf(greetSignal) }
+    LaunchedEffect(greetSignal) {
+        if (greetSignal > greetedFor && animated) motion.requestGreet()
+        greetedFor = greetSignal
+    }
     if (animated) {
         LaunchedEffect(motion) {
             // One callback instance for the whole loop, so no per-frame lambda allocation.
-            val onFrame: (Long) -> Unit = { nanos -> motion.step(nanos, currentMood, currentMood.spec()) }
+            val onFrame: (Long) -> Unit = { nanos ->
+                motion.step(nanos, currentMood, currentMood.spec(), currentActions, currentPosed, currentLookAt)
+            }
             while (true) {
                 withFrameNanos(onFrame)
             }
@@ -161,6 +199,137 @@ private fun rememberPetGeometry(spec: PetSpec): PetGeometry {
             density = Density(1f),
         )
         PetGeometry(spec, sleepZLarge = measureZ(24f), sleepZSmall = measureZ(16f))
+    }
+}
+
+/**
+ * One still frame of [action], [progress] of the way through, on a pet in [mood] (screenshots of
+ * what the idle actions look like; the app plays them through [PetView]'s frame loop).
+ */
+@Composable
+internal fun PetIdleFrame(spec: PetSpec, mood: Mood, action: IdleAction, progress: Float, modifier: Modifier = Modifier) {
+    val geometry = rememberPetGeometry(spec)
+    val motion = remember(action, progress) { PetMotion().apply { showIdleFrame(action, progress) } }
+    val moodSpec = mood.spec()
+    Canvas(modifier) {
+        drawPet(
+            geometry = geometry,
+            spec = spec,
+            mood = moodSpec,
+            energy = mood.previewEnergy(),
+            leanDeg = moodSpec.leanDeg,
+            motion = motion,
+            still = true,
+            sleepZSide = SleepZSide.RIGHT,
+        )
+    }
+}
+
+/** How a pet reacts to Home: eyes on a pressed card (down-left, down, down-right) and mid-hop after a break is done. */
+@Preview(name = "Home reactions", widthDp = 420)
+@Composable
+internal fun PetHomeReactionsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames = listOf(
+        Offset(-0.6f, 0.8f) to -1f,
+        Offset(0f, 1f) to -1f,
+        Offset(0.6f, 0.8f) to -1f,
+        Offset.Unspecified to 0.33f,
+    )
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { (look, hopSec) ->
+                val geometry = rememberPetGeometry(spec)
+                val motion = remember(look, hopSec) { PetMotion().apply { showReactionFrame(look, hopSec) } }
+                val happy = Mood.HAPPY.spec()
+                Canvas(Modifier.size(120.dp, 126.dp)) {
+                    drawPet(geometry, spec, happy, 1f, happy.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
+                }
+            }
+        }
+    }
+}
+
+/** Home's mood moments (A6): a greeting's stretch, its yawn, and a sigh at its deepest, on a tired pet. */
+@Preview(name = "Mood moments", widthDp = 420)
+@Composable
+internal fun PetMoodMomentsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames: List<PetMotion.() -> Unit> = listOf({ showGreetFrame(0.6f) }, { showGreetFrame(2.3f) }, { showSighFrame() })
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { frame ->
+                val geometry = rememberPetGeometry(spec)
+                val motion = remember(frame) { PetMotion().apply(frame) }
+                val tired = Mood.TIRED.spec()
+                Canvas(Modifier.size(120.dp, 126.dp)) {
+                    drawPet(geometry, spec, tired, Mood.TIRED.previewEnergy(), tired.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
+                }
+            }
+        }
+    }
+}
+
+/** The celebrations (A7), each at its most telling moment: double hop, spin (a quarter of the way round), wave (arm out), big hop. */
+@Preview(name = "Celebrations", widthDp = 420)
+@Composable
+internal fun PetCelebrationsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames = listOf(
+        Celebration.DoubleHop to 0.3f,
+        Celebration.Spin to 0.44f,
+        Celebration.Wave to 0.25f,
+        Celebration.BigHop to 0.55f,
+    )
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { (kind, sec) ->
+                val geometry = rememberPetGeometry(spec)
+                val motion = remember(kind, sec) { PetMotion().apply { showCelebrationFrame(kind, sec) } }
+                val celebrate = Mood.CELEBRATE.spec()
+                Canvas(Modifier.size(120.dp, 126.dp)) {
+                    drawPet(geometry, spec, celebrate, 1f, celebrate.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
+                }
+            }
+        }
+    }
+}
+
+/** Each idle action this pet can do, at its most visible moment, in the mood it plays in. */
+@Preview(name = "Idle actions", widthDp = 420)
+@Composable
+internal fun PetIdleActionsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames = listOf(
+        Triple(IdleAction.LookLeft, Mood.HAPPY, 0.5f),
+        Triple(IdleAction.LookRight, Mood.HAPPY, 0.5f),
+        Triple(IdleAction.EarTwitch, Mood.HAPPY, 0.1f),
+        Triple(IdleAction.Hop, Mood.HAPPY, 0.33f),
+        Triple(IdleAction.Yawn, Mood.TIRED, 0.5f),
+        Triple(IdleAction.BackRub, Mood.STIFF, 0.25f),
+    ).filter { it.first in spec.idleActions }
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { (action, mood, progress) ->
+                PetIdleFrame(spec, mood, action, progress, Modifier.size(120.dp, 126.dp))
+            }
+        }
     }
 }
 
@@ -273,6 +442,22 @@ private fun ToastMoodsPreview() = PetAllMoodsPreview(PetSpecs.Toast)
 @Composable
 private fun NimbusMoodsPreview() = PetAllMoodsPreview(PetSpecs.Nimbus)
 
+@Preview(name = "Chai moods", widthDp = 420)
+@Composable
+private fun ChaiMoodsPreview() = PetAllMoodsPreview(PetSpecs.Chai)
+
+@Preview(name = "Ember moods", widthDp = 420)
+@Composable
+private fun EmberMoodsPreview() = PetAllMoodsPreview(PetSpecs.Ember)
+
+@Preview(name = "Sprig moods", widthDp = 420)
+@Composable
+private fun SprigMoodsPreview() = PetAllMoodsPreview(PetSpecs.Sprig)
+
+@Preview(name = "Comet moods", widthDp = 420)
+@Composable
+private fun CometMoodsPreview() = PetAllMoodsPreview(PetSpecs.Comet)
+
 @Preview(name = "Locked", widthDp = 420)
 @Composable
 private fun LockedPetsPreview() {
@@ -281,7 +466,7 @@ private fun LockedPetsPreview() {
             modifier = Modifier.background(Card).padding(Dimens.ScreenPadding),
             horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
         ) {
-            listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus).forEach { spec ->
+            listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember, PetSpecs.Sprig, PetSpecs.Comet).forEach { spec ->
                 LockedPetView(spec, description = stringResource(spec.defaultName), modifier = Modifier.size(112.dp))
             }
         }

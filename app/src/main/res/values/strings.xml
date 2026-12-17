@@ -11,11 +11,19 @@
     <string name="pet_name_pip">Pip</string>
     <string name="pet_name_toast">Toast</string>
     <string name="pet_name_nimbus">Nimbus</string>
+    <string name="pet_name_chai">Chai</string>
+    <string name="pet_name_ember">Ember</string>
+    <string name="pet_name_sprig">Sprig</string>
+    <string name="pet_name_comet">Comet</string>
     <!-- One line about each pet (Collection sheet) -->
     <string name="pet_blurb_bun">A cosy bun who loves a good stretch.</string>
     <string name="pet_blurb_pip">A chirpy bird who hops up for every break.</string>
     <string name="pet_blurb_toast">Warm, golden and always ready to rise.</string>
     <string name="pet_blurb_nimbus">A soft little cloud who floats along with you.</string>
+    <string name="pet_blurb_chai">A warm little clay cup that steams when it\'s happy.</string>
+    <string name="pet_blurb_sprig">A little radish whose leaves perk up every time you move.</string>
+    <string name="pet_blurb_comet">A little star with a swishy tail who twinkles at every break.</string>
+    <string name="pet_blurb_ember">A little flame you can\'t buy: it comes to you after a 14-day streak.</string>
 
     <!-- Pet accessibility labels; %1$s is the pet's name -->
     <string name="pet_desc_happy">%1$s, happy and full of energy</string>
@@ -171,6 +179,14 @@
     <string name="interval_recommended">Recommended</string>
     <string name="interval_minutes">%1$d min</string>
     <string name="interval_sheet">Remind me every</string>
+    <!-- Onboarding: the reminders step, before the first stretch. %1$s is the pet's name. -->
+    <string name="notify_title">Can %1$s nudge you?</string>
+    <string name="notify_body">It’s how %1$s tells you it’s time for a Bun Break, and how we warn you before a free trial charges you.</string>
+    <string name="notify_turn_on">Turn on reminders</string>
+    <!-- The sample notification's top line: the app's name, then when it arrived -->
+    <string name="notify_preview_header">%1$s · now</string>
+    <!-- TalkBack, before the sample notification is read out -->
+    <string name="notify_preview_description">Example reminder</string>
     <string name="stretch_title">Stretch with %1$s</string>
     <string name="stretch_body">One minute, right where you are. I’ll show you how.</string>
     <string name="stretch_start">Start stretching</string>
@@ -190,6 +206,14 @@
     <!-- Paywall (CLAUDE.md §5.5, §6.8; design/ui_v2/Paywall.dc.html). Prices always come from the store. -->
     <!-- %1$s is the pet's name. -->
     <string name="paywall_title">Keep %1$s moving with you</string>
+    <!-- Under the paywall title, from the user's own settings, e.g. "Bun will nudge you every 45 min, Mon to Fri, 9:00 to 18:00" -->
+    <string name="paywall_nudge_line">%1$s will nudge you every %2$d\u00A0min, %3$s, %4$s to %5$s</string>
+    <!-- Work days in that line: all seven -->
+    <string name="paywall_nudge_every_day">every day</string>
+    <!-- Work days in that line: a run of days, e.g. "Mon to Fri" -->
+    <string name="paywall_nudge_day_range">%1$s to %2$s</string>
+    <!-- Work days in that line: the last of a list, e.g. "Mon, Wed and Fri" -->
+    <string name="paywall_nudge_day_list_last">%1$s and %2$s</string>
     <string name="paywall_benefit_pet">Your pet gets tired as you sit and perks up when you move</string>
     <string name="paywall_benefit_nudges">Gentle nudges and 1–2 minute guided stretches</string>
     <string name="paywall_benefit_sparks">Earn sparks for breaks to adopt new pets and accessories</string>
@@ -460,6 +484,10 @@
         <item quantity="other">%1$s, adopt for %2$d sparks</item>
     </plurals>
     <string name="collection_open_pet">see details</string>
+    <!-- C2: a pet that comes with a streak, never sold (Ember). -->
+    <string name="collection_streak_pet_pill">%1$d-day streak</string>
+    <string name="collection_cd_streak_pet">%1$s, comes with a %2$d-day streak</string>
+    <string name="sheet_keep_streak">Keep a %1$d-day streak</string>
     <!-- Pet sheet -->
     <string name="sheet_choose">Choose %1$s</string>
     <string name="sheet_with_you">With you</string>

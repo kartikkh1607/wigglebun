@@ -85,6 +85,38 @@ data class WidgetUiState(
                 Mood.CELEBRATE -> R.drawable.nimbus_mood_celebrate
                 Mood.SLEEPING -> R.drawable.nimbus_mood_sleep
             }
+            PetId.CHAI -> when (mood) {
+                Mood.HAPPY -> R.drawable.chai_mood_happy
+                Mood.TIRED -> R.drawable.chai_mood_tired
+                Mood.STIFF -> R.drawable.chai_mood_stiff
+                Mood.STRETCH -> R.drawable.chai_mood_stretch
+                Mood.CELEBRATE -> R.drawable.chai_mood_celebrate
+                Mood.SLEEPING -> R.drawable.chai_mood_sleep
+            }
+            PetId.EMBER -> when (mood) {
+                Mood.HAPPY -> R.drawable.ember_mood_happy
+                Mood.TIRED -> R.drawable.ember_mood_tired
+                Mood.STIFF -> R.drawable.ember_mood_stiff
+                Mood.STRETCH -> R.drawable.ember_mood_stretch
+                Mood.CELEBRATE -> R.drawable.ember_mood_celebrate
+                Mood.SLEEPING -> R.drawable.ember_mood_sleep
+            }
+            PetId.SPRIG -> when (mood) {
+                Mood.HAPPY -> R.drawable.sprig_mood_happy
+                Mood.TIRED -> R.drawable.sprig_mood_tired
+                Mood.STIFF -> R.drawable.sprig_mood_stiff
+                Mood.STRETCH -> R.drawable.sprig_mood_stretch
+                Mood.CELEBRATE -> R.drawable.sprig_mood_celebrate
+                Mood.SLEEPING -> R.drawable.sprig_mood_sleep
+            }
+            PetId.COMET -> when (mood) {
+                Mood.HAPPY -> R.drawable.comet_mood_happy
+                Mood.TIRED -> R.drawable.comet_mood_tired
+                Mood.STIFF -> R.drawable.comet_mood_stiff
+                Mood.STRETCH -> R.drawable.comet_mood_stretch
+                Mood.CELEBRATE -> R.drawable.comet_mood_celebrate
+                Mood.SLEEPING -> R.drawable.comet_mood_sleep
+            }
         }
     }
 }
