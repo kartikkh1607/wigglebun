@@ -3,6 +3,7 @@ package com.kartikkhandelwal.wigglebun.ui.home
 import com.kartikkhandelwal.wigglebun.feedback.FeelSound
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -10,7 +11,6 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.using
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -545,7 +545,7 @@ fun BreaksHeader(doneCount: Int, totalCount: Int, modifier: Modifier = Modifier,
     }
 }
 
-private fun countTransition(rising: Boolean): ContentTransform =
+private fun AnimatedContentTransitionScope<Int>.countTransition(rising: Boolean): ContentTransform =
     if (rising) {
         val spec = tween<IntOffset>(COUNT_SLIDE_MILLIS, easing = FastOutSlowInEasing)
         (slideInVertically(spec) { height -> height } togetherWith slideOutVertically(spec) { height -> -height })
