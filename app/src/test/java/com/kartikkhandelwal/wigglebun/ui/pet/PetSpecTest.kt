@@ -75,7 +75,7 @@ class PetSpecTest {
 
     @Test
     fun collectionPetsShareBunsSystem() {
-        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai).forEach { pet ->
+        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember).forEach { pet ->
             assertEquals(bun.fillTop(0.55f), pet.fillTop(0.55f), 0.01f)
             assertEquals(bun.feet, pet.feet)
             assertEquals(bun.eyeLeft, pet.eyeLeft)
@@ -136,11 +136,11 @@ class PetSpecTest {
     @Test
     fun onlyChaiSteamsAndItFollowsTheMood() {
         assertEquals(listOf(PetId.CHAI), PetId.entries.filter { PetSpecs.of(it).steam != null })
-        assertEquals(SteamLevel.Wisps, Mood.HAPPY.spec().steam)
-        assertEquals(SteamLevel.Faint, Mood.TIRED.spec().steam)
-        assertEquals(SteamLevel.None, Mood.STIFF.spec().steam)
-        assertEquals(SteamLevel.None, Mood.SLEEPING.spec().steam)
-        assertEquals(SteamLevel.Puffs, Mood.CELEBRATE.spec().steam)
+        assertEquals(ExtraLevel.Lively, Mood.HAPPY.spec().extra)
+        assertEquals(ExtraLevel.Faint, Mood.TIRED.spec().extra)
+        assertEquals(ExtraLevel.None, Mood.STIFF.spec().extra)
+        assertEquals(ExtraLevel.None, Mood.SLEEPING.spec().extra)
+        assertEquals(ExtraLevel.Burst, Mood.CELEBRATE.spec().extra)
     }
 
     /** Pip's beak replaces the mouth; Toast's crust drains with the fill. Nobody else has either. */
@@ -160,5 +160,15 @@ class PetSpecTest {
         assertEquals(setOf(ArmPose.Shrug), PetSpecs.Toast.poseArmOffsets.keys)
         assertEquals(setOf(ArmPose.Shrug), PetSpecs.Nimbus.poseArmOffsets.keys)
     }
-}
 
+    /** C2: only Ember has a flame core; its tip starts at the fill's top, so a full Ember is all colour. */
+    @Test
+    fun emberHasTheOnlyFlameAndFillsToItsTip() {
+        assertEquals(listOf(PetId.EMBER), PetId.entries.filter { PetSpecs.of(it).flame != null })
+        val ember = PetSpecs.Ember
+        assertTrue(ember.bodyColor != PetGrey)
+        PetId.entries.filter { it != PetId.EMBER }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != ember.bodyColor) }
+        assertTrue(ember.bodyPath.startsWith("M100 36"))
+        assertEquals(ember.fillTopFull, 36f)
+    }
+}

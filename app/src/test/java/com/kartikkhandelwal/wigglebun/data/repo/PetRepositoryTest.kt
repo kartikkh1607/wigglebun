@@ -9,6 +9,7 @@ import com.kartikkhandelwal.wigglebun.domain.model.ActivePet
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
 import com.kartikkhandelwal.wigglebun.domain.model.SparkReason
 import com.kartikkhandelwal.wigglebun.domain.rewards.PetPrices
+import com.kartikkhandelwal.wigglebun.domain.rewards.RewardRules
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -35,7 +36,7 @@ class PetRepositoryTest {
     @After
     fun tearDown() = app.close()
 
-    private val pipPrice = PetPrices.of(PetId.PIP)
+    private val pipPrice = PetPrices.of(PetId.PIP)!!
 
     private fun earn(amount: Int) = runBlocking {
         app.wallet.award("break:test:$amount", amount, SparkReason.BREAK, Instant.now())
@@ -60,6 +61,31 @@ class PetRepositoryTest {
         // Again (a double tap): nothing more is charged.
         assertEquals(AdoptResult.AlreadyOwned, pets.adopt(PetId.PIP))
         assertEquals(50, app.balance())
+    }
+
+    /** C2: Ember can't be bought, however many sparks there are. */
+    @Test
+    fun emberIsNeverSold() = runBlocking {
+        earn(10_000)
+        assertEquals(AdoptResult.NotForSale, pets.adopt(PetId.EMBER))
+        assertEquals(setOf(PetId.BUN), pets.owned.first())
+        assertEquals(10_000, app.balance())
+        assertFalse(pets.choose(PetId.EMBER))
+    }
+
+    /** C2: the 14-day milestone brings Ember for good: its ledger row is never removed, streak or not. */
+    @Test
+    fun aFourteenDayStreakBringsEmberForGood() = runBlocking {
+        app.wallet.award(RewardRules.milestoneKey(7), 50, SparkReason.STREAK, Instant.now())
+        assertEquals(setOf(PetId.BUN), pets.owned.first())
+        app.wallet.award(RewardRules.milestoneKey(14), 100, SparkReason.STREAK, Instant.now())
+        assertEquals(setOf(PetId.BUN, PetId.EMBER), pets.owned.first())
+        assertTrue(pets.choose(PetId.EMBER))
+        assertEquals(PetId.EMBER, pets.activePet.first().id)
+        // Choosing it costs nothing, and "adopting" it again just chooses it.
+        assertEquals(150, app.balance())
+        assertEquals(AdoptResult.AlreadyOwned, pets.adopt(PetId.EMBER))
+        assertEquals(150, app.balance())
     }
 
     @Test

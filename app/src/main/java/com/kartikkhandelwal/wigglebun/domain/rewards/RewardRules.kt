@@ -65,7 +65,9 @@ object RewardRules {
     }
 
     /** A milestone pays once per lifetime. */
-    fun milestoneKey(days: Int): String = "milestone:$days"
+    fun milestoneKey(days: Int): String = "$MILESTONE_PREFIX$days"
+
+    const val MILESTONE_PREFIX = "milestone:"
 
     /** A repeat bonus pays once per streak (a new streak has a new start date). */
     fun repeatKey(days: Int, streakStart: LocalDate): String = "$LEGACY_STREAK_PREFIX$days:$streakStart"

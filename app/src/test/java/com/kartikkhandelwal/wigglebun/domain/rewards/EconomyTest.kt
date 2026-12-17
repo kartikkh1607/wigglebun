@@ -41,7 +41,7 @@ class EconomyTest {
         }
     }
 
-    private val petPrices = listOf(PetId.PIP, PetId.TOAST, PetId.NIMBUS).map(PetPrices::of)
+    private val petPrices = listOf(PetId.PIP, PetId.TOAST, PetId.NIMBUS).map { PetPrices.of(it)!! }
 
     /** The v1 accessories, cheapest first (CLAUDE.md §6.5). */
     private val accessoryPrices = AccessoryId.entries.map { it.price }.sorted()

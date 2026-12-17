@@ -1,6 +1,7 @@
 package com.kartikkhandelwal.wigglebun.ui.collection
 
 import com.kartikkhandelwal.wigglebun.feedback.ConsumeFeel
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -359,7 +361,8 @@ private fun PetCard(pet: CollectionPetUi, chosenName: String?, onClick: () -> Un
     val description = when (pet.status) {
         PetStatus.ACTIVE -> stringResource(R.string.collection_cd_active, name)
         PetStatus.OWNED -> stringResource(R.string.collection_cd_owned, name)
-        PetStatus.LOCKED -> pluralStringResource(R.plurals.collection_cd_locked, pet.price, name, pet.price)
+        PetStatus.LOCKED -> pet.streakDays?.let { stringResource(R.string.collection_cd_streak_pet, name, it) }
+            ?: pluralStringResource(R.plurals.collection_cd_locked, pet.price, name, pet.price)
     }
     ChunkySurface(
         shape = WigglebunShapes.Card,
@@ -433,11 +436,19 @@ private fun StatusPill(pet: CollectionPetUi) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(C.PillIconGap),
     ) {
-        if (pet.status == PetStatus.LOCKED) SparkIcon(C.PillIcon)
+        val streakDays = pet.streakDays
+        if (pet.status == PetStatus.LOCKED) {
+            // A streak pet shows the flame and its streak length instead of a price (C2).
+            if (streakDays != null) {
+                Image(painterResource(R.drawable.ic_flame), contentDescription = null, modifier = Modifier.size(C.PillIcon))
+            } else {
+                SparkIcon(C.PillIcon)
+            }
+        }
         val text = when (pet.status) {
             PetStatus.ACTIVE -> stringResource(R.string.collection_with_you)
             PetStatus.OWNED -> stringResource(R.string.collection_owned)
-            PetStatus.LOCKED -> pet.price.toString()
+            PetStatus.LOCKED -> streakDays?.let { stringResource(R.string.collection_streak_pet_pill, it) } ?: pet.price.toString()
         }
         Text(text, style = WigglebunTextStyles.Chip, color = textColor)
     }

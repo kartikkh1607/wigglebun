@@ -106,6 +106,9 @@ internal class PetGeometry(
     val silhouetteMaskPaint = Paint().apply { blendMode = BlendMode.DstIn }
     val crustStroke: Stroke? = spec.crust?.let { Stroke(width = it.width, join = StrokeJoin.Round) }
 
+    /** Ember's flame core. */
+    val flameCore: Path? = spec.flame?.let { parse(it.path) }
+
     /** Steam (Chai): each wisp on its own, so each can rise on its own phase. */
     val steamWisps: List<Path> = spec.steam?.wisps?.map(::parse).orEmpty()
     val steamStroke: Stroke? = spec.steam?.let { Stroke(width = it.width, cap = StrokeCap.Round) }

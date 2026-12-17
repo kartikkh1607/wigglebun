@@ -287,6 +287,14 @@ private fun MainAction(action: SheetAction, name: String, enabled: Boolean, onCh
             enabled = false,
             modifier = modifier,
         )
+        // Never sold: the streak brings it (C2).
+        is SheetAction.KeepStreak -> ChunkyButton(
+            text = stringResource(R.string.sheet_keep_streak, action.days),
+            onClick = {},
+            style = ChunkyButtonStyle.Inactive,
+            enabled = false,
+            modifier = modifier,
+        )
     }
 }
 

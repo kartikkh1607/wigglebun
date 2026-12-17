@@ -14,10 +14,12 @@ enum class PetStatus { ACTIVE, OWNED, LOCKED }
 data class CollectionPetUi(
     val id: PetId,
     val status: PetStatus,
-    /** Sparks to adopt; 0 for the starter pet. */
+    /** Sparks to adopt; 0 for the starter pet and for a pet that comes with a streak. */
     val price: Int,
     /** What this pet wears (owned pets only). */
     val wearing: List<AccessoryId> = emptyList(),
+    /** The streak that brings this pet (Ember, 14 days); null for a pet adopted with sparks. */
+    val streakDays: Int? = null,
 ) {
     /** For display: the user's name for Bun (M9), every other pet's own name, and its outfit. */
     fun asActivePet(chosenName: String?) = ActivePet(id, chosenName, wearing)
@@ -61,6 +63,9 @@ sealed interface SheetAction {
 
     /** Locked and the sparks don't cover it yet: shown disabled. */
     data class NeedMore(val missing: Int) : SheetAction
+
+    /** Comes with a [days]-day streak and is never sold (Ember): shown disabled. */
+    data class KeepStreak(val days: Int) : SheetAction
 }
 
 data class PetSheetUi(
@@ -106,27 +111,33 @@ fun toCollectionUiState(
     /** Today's break day: it isn't over, so it doesn't count toward the pace. */
     today: LocalDate = LocalDate.MAX,
 ): CollectionUiState {
-    val pets = PetId.entries.sortedBy(PetPrices::of).map { id ->
+    // Sparks pets cheapest first; streak pets (never sold) last.
+    val pets = PetId.entries.sortedBy { PetPrices.of(it) ?: Int.MAX_VALUE }.map { id ->
         val status = when {
             id == active.id -> PetStatus.ACTIVE
             id in owned -> PetStatus.OWNED
             else -> PetStatus.LOCKED
         }
         val wearing = if (status == PetStatus.LOCKED) emptyList() else outfits[id]?.owned(ownedAccessories)?.list.orEmpty()
-        CollectionPetUi(id, status, PetPrices.of(id), wearing)
+        CollectionPetUi(id, status, PetPrices.of(id) ?: 0, wearing, PetPrices.streakDays(id))
     }
     val sheet = selection?.let { sel ->
         val pet = pets.first { it.id == sel.pet }
         val action = when (pet.status) {
             PetStatus.ACTIVE -> SheetAction.WithYou
             PetStatus.OWNED -> SheetAction.Choose
-            PetStatus.LOCKED -> if (sparks >= pet.price) SheetAction.Adopt(pet.price) else SheetAction.NeedMore(pet.price - sparks)
+            PetStatus.LOCKED -> when {
+                pet.streakDays != null -> SheetAction.KeepStreak(pet.streakDays)
+                sparks >= pet.price -> SheetAction.Adopt(pet.price)
+                else -> SheetAction.NeedMore(pet.price - sparks)
+            }
         }
         PetSheetUi(pet, sel.step, action, busy)
     }
     val accessories = accessoryList(ownedAccessories, active)
     val accessorySheet = accessorySelection?.let { accessorySheet(accessories, active, sparks, it, busy) }
-    val nextPet = pets.firstOrNull { it.status == PetStatus.LOCKED }?.let { pet ->
+    // Only a pet that sparks can buy: a streak pet isn't saved up for.
+    val nextPet = pets.firstOrNull { it.status == PetStatus.LOCKED && it.streakDays == null }?.let { pet ->
         val daysLeft = SparksPace.daysToEarn(pet.price - sparks, SparksPace.perDay(breakRewardsByDay, today))
         NextPetUi(pet.id, pet.price, saved = sparks.coerceIn(0, pet.price), daysLeft = daysLeft)
     }

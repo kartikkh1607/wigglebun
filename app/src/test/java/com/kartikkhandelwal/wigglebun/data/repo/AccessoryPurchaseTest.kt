@@ -99,7 +99,7 @@ class AccessoryPurchaseTest {
     /** Bought once, worn by any pet; each pet keeps its own outfit. */
     @Test
     fun eachPetHasItsOwnOutfitFromTheSameAccessories() = runBlocking {
-        earn(PetPrices.of(PetId.PIP) + AccessoryId.BEANIE.price)
+        earn(PetPrices.of(PetId.PIP)!! + AccessoryId.BEANIE.price)
         pets.buy(AccessoryId.BEANIE) // on Bun
         pets.adopt(PetId.PIP)
         assertTrue(wearing().isEmpty()) // Pip has its own (empty) outfit

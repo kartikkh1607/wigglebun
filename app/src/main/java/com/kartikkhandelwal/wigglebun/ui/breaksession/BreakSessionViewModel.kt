@@ -182,9 +182,10 @@ class BreakSessionViewModel @Inject constructor(
     private suspend fun nextPetHint(): NextPetHint? {
         val owned = petRepository.owned.first()
         val sparks = wallet.balance.first()
-        val id = PetId.entries.filter { it !in owned }.minByOrNull(PetPrices::of)
-        if (id != null) {
-            val price = PetPrices.of(id)
+        // Only pets sparks can buy: a streak pet (Ember) isn't saved up for.
+        val next = PetId.entries.filter { it !in owned }.mapNotNull { id -> PetPrices.of(id)?.let { id to it } }.minByOrNull { it.second }
+        if (next != null) {
+            val (id, price) = next
             return NextPetHint(id, price, affordable = sparks >= price)
         }
         val ownedAccessories = petRepository.ownedAccessories.first()

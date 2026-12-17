@@ -72,7 +72,7 @@ class ActivePetSwitchTest {
 
         val redrawsBefore = app.widgetUpdates.count
         runBlocking {
-            app.wallet.award("break:test", PetPrices.of(PetId.PIP) + 50, SparkReason.BREAK, app.clock.instant())
+            app.wallet.award("break:test", PetPrices.of(PetId.PIP)!! + 50, SparkReason.BREAK, app.clock.instant())
             app.pets.adopt(PetId.PIP)
         }
         // The pet comes from DataStore and the balance from a Room query that re-emits after its
