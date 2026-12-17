@@ -26,7 +26,7 @@ private const val HOP_HEIGHT = 20f
 private const val IDLE_MIN_GAP_SEC = 15f
 private const val IDLE_MAX_GAP_SEC = 40f
 /** How far the eyes move when the pet looks aside, in viewBox units. */
-private const val LOOK_X = 4.5f
+private const val LOOK_X = 6.5f
 /** The idle hop is a smaller version of the celebration's. */
 private const val IDLE_HOP_HEIGHT = 9f
 /** A back rub wiggles this far either way (degrees about the feet) and moves the arms this far. */
