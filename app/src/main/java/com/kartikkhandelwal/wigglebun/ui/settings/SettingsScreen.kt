@@ -366,7 +366,7 @@ private fun PremiumChip(badge: PremiumBadge, onOpenPaywall: () -> Unit) {
     StatusChip(text, modifier = Modifier.clip(WigglebunShapes.Pill).then(tap), background = Sun, content = Ink)
 }
 
-/** "5-day streak · 42 breaks so far"; no streak part at 0, "No breaks yet" before the first. */
+/** "5-day streak · 42 breaks so far"; no streak part at 0, "Your first break together is coming up" before the first. */
 @Composable
 private fun petSummary(streakDays: Int, totalBreaks: Int): String {
     val breaks = if (totalBreaks == 0) {
@@ -427,12 +427,11 @@ private fun HoursSave(state: SettingsUiState, onSave: () -> Unit) {
     ) {
         state.hoursProblem?.let { problem ->
             Text(
-                stringResource(
-                    when (problem) {
-                        WorkHoursProblem.NO_DAYS -> R.string.hours_no_days
-                        WorkHoursProblem.SAME_TIME -> R.string.hours_same_time
-                    },
-                ),
+                when (problem) {
+                    // Not a card: the whole name, wrapping if it must.
+                    WorkHoursProblem.NO_DAYS -> stringResource(R.string.hours_no_days, state.pet.displayName())
+                    WorkHoursProblem.SAME_TIME -> stringResource(R.string.hours_same_time)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Coral,
                 textAlign = TextAlign.Center,

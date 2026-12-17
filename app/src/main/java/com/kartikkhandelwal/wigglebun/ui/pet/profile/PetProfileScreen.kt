@@ -57,6 +57,7 @@ import com.kartikkhandelwal.wigglebun.ui.components.ChunkySurface
 import com.kartikkhandelwal.wigglebun.ui.pet.bunTap
 import com.kartikkhandelwal.wigglebun.ui.labelRes
 import com.kartikkhandelwal.wigglebun.ui.pet.PetView
+import com.kartikkhandelwal.wigglebun.ui.pet.PetNameSentence
 import com.kartikkhandelwal.wigglebun.ui.pet.displayName
 import com.kartikkhandelwal.wigglebun.ui.pet.spec
 import com.kartikkhandelwal.wigglebun.ui.theme.Card
@@ -248,8 +249,10 @@ private fun WeekCard(state: PetProfileUiState, modifier: Modifier = Modifier) {
         }
         val present = WeeklyChart.STACK_ORDER.filter { category -> state.week.any { (it.counts[category] ?: 0) > 0 } }
         if (present.isEmpty()) {
-            Text(
-                stringResource(R.string.profile_week_empty),
+            // In the pet's voice (D4); the name never adds a line to the card.
+            PetNameSentence(
+                R.string.profile_week_empty,
+                state.pet.displayName(),
                 style = MaterialTheme.typography.bodySmall,
                 color = InkMuted,
                 modifier = Modifier.padding(top = P.LegendTop),

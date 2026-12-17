@@ -12,6 +12,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.kartikkhandelwal.wigglebun.ui.home.HomePreviewStates
 import com.kartikkhandelwal.wigglebun.ui.home.HomeScreen
+import com.kartikkhandelwal.wigglebun.ui.pet.TestPetNames
 import com.kartikkhandelwal.wigglebun.ui.settings.SettingsAllOffPreview
 import com.kartikkhandelwal.wigglebun.ui.settings.SettingsExplainPreview
 import com.kartikkhandelwal.wigglebun.ui.settings.SettingsMixedPreview
@@ -94,6 +95,11 @@ class OnboardingScreenshotTest {
     /** No work days: Continue is off at once and the reason shows above it. */
     @Test
     fun workHoursNoDays() = capture("onboarding_hours_no_days") { WorkHoursNoDaysPreview() }
+
+    /** The reason names the pet in full; with the widest name on a 360×640 phone it may wrap, never cut. */
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    @Test
+    fun workHoursNoDaysWidestName() = capture("onboarding_hours_no_days_widest_name") { WorkHoursNoDaysPreview(TestPetNames.WIDEST) }
 
     /** Continue found the same start and end: Continue stays on, the reason shows above it. */
     @Test

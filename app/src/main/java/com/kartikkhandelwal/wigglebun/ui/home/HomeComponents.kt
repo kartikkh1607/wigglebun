@@ -430,13 +430,18 @@ private fun AsleepContent(pill: PillState.Asleep, petName: String, today: LocalD
         verticalArrangement = Arrangement.spacedBy(H.PillLabelGap),
     ) {
         PetNameSentence(R.string.home_asleep_title, petName, style = MaterialTheme.typography.titleLarge, color = Ink)
-        Text(workStartsText(pill.nextStart, today), style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+        val next = pill.nextStart
+        if (next == null) {
+            // No work hours: the pet asks for them in its own voice (D4); the name never adds a line.
+            PetNameSentence(R.string.home_no_work_hours, petName, style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+        } else {
+            Text(workStartsText(next, today), style = MaterialTheme.typography.bodyMedium, color = InkMuted)
+        }
     }
 }
 
 @Composable
-private fun workStartsText(next: LocalDateTime?, today: LocalDate): String {
-    if (next == null) return stringResource(R.string.home_no_work_hours)
+private fun workStartsText(next: LocalDateTime, today: LocalDate): String {
     val time = formatTime(next.toLocalTime())
     return when (next.toLocalDate()) {
         today -> stringResource(R.string.home_work_starts_today, time)

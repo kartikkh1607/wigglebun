@@ -100,7 +100,7 @@
     <string name="home_work_starts_tomorrow">Work hours start tomorrow at %1$s</string>
     <!-- %1$s is a weekday like Monday, %2$s a time -->
     <string name="home_work_starts_on">Work hours start %1$s at %2$s</string>
-    <string name="home_no_work_hours">No work hours set</string>
+    <string name="home_no_work_hours">Set your work hours so %1$s can keep you company.</string>
     <string name="home_take_break">Take a 2-min break</string>
     <string name="home_breaks_title">Breaks for today</string>
     <!-- Home, outside night-shift hours: the list is the last shift's breaks, which run on until the next shift starts -->
@@ -168,7 +168,7 @@
     <string name="hours_start">Starts</string>
     <string name="hours_end">Ends</string>
     <string name="hours_next_day">The next day</string>
-    <string name="hours_no_days">Pick at least one work day.</string>
+    <string name="hours_no_days">Pick at least one work day to spend with %1$s.</string>
     <string name="hours_same_time">Start and end can’t be the same time.</string>
     <string name="hours_sheet_start">Work starts at</string>
     <string name="hours_sheet_end">Work ends at</string>
@@ -277,7 +277,7 @@
         <item quantity="one">%d break so far</item>
         <item quantity="other">%d breaks so far</item>
     </plurals>
-    <string name="settings_no_breaks_yet">No breaks yet</string>
+    <string name="settings_no_breaks_yet">Your first break together is coming up</string>
     <!-- TalkBack action on the card: it opens the Pet tab -->
     <string name="settings_open_profile">open profile</string>
     <string name="settings_badge_premium">Premium</string>
@@ -565,7 +565,7 @@
         <item quantity="one">%d break</item>
         <item quantity="other">%d breaks</item>
     </plurals>
-    <string name="profile_week_empty">No breaks in the last 7 days yet.</string>
+    <string name="profile_week_empty">%1$s is saving a spot here for your breaks together.</string>
     <!-- One day in the chart's spoken summary, e.g. "Monday, 3 breaks" -->
     <plurals name="profile_chart_day">
         <item quantity="one">%1$s, %2$d break</item>
