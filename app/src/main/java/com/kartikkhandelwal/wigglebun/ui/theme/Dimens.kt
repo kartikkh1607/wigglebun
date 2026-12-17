@@ -197,7 +197,7 @@ object Dimens {
 
         // First stretch (UI v2 style, the naming screen's room and panel; no mockup of its own)
         /** What the stretch offer's panel needs at normal font size: dots, a two-line title, two lines of text. */
-        val StretchPanelHeight = 200.dp
+        val StretchPanelHeight = 176.dp
         /** The pet's tired line in a bubble above it, with the gap to the ears; shown only when the room has this to spare. */
         val StretchBubbleNeed = 60.dp
         /** On a tall phone the pet grows from the naming screen's 170 dp up to this. */
