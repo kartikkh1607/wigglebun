@@ -108,8 +108,8 @@ class FeelPlayer @Inject constructor(
     }
 
     /** The celebration's sounds, once per logged break. */
-    fun celebrate(breakKey: Any, sparksGranted: Int) {
-        policy.celebrationCues(breakKey, sparksGranted).forEach { play(it.sound, it.delayMillis) }
+    fun celebrate(breakKey: Any, sparksGranted: Int, streakMilestone: Boolean = false) {
+        policy.celebrationCues(breakKey, sparksGranted, streakMilestone).forEach { play(it.sound, it.delayMillis) }
     }
 
     /** A pet tap reaction, chirping in the pet's [voice]; false (and nothing played) while the 800 ms cooldown runs. */
@@ -169,6 +169,7 @@ class FeelPlayer @Inject constructor(
         FeelSound.Celebrate3 -> R.raw.celebrate_3
         FeelSound.Sparks -> R.raw.sparks
         FeelSound.Success -> R.raw.success
+        FeelSound.StreakMilestone -> R.raw.streak_milestone
         FeelSound.Sigh -> R.raw.sigh
     }
 
@@ -235,8 +236,8 @@ class Feel internal constructor(private val player: FeelPlayer?, private val hap
     }
 
     /** Break celebration: sounds once per [breakKey]; the sparks sound only if [sparksGranted] > 0. */
-    fun celebrate(breakKey: Any, sparksGranted: Int) {
-        player?.celebrate(breakKey, sparksGranted)
+    fun celebrate(breakKey: Any, sparksGranted: Int, streakMilestone: Boolean = false) {
+        player?.celebrate(breakKey, sparksGranted, streakMilestone)
     }
 
     /** The pet was tapped; it chirps in its [voice]. Returns false inside the cooldown, so the caller skips its squash too. */
