@@ -669,8 +669,8 @@ object Dimens {
         const val MinScale = 0.45f
         /** Above this font scale the button and small print scroll with the panel instead of staying pinned. */
         const val LargeFontScale = 1.15f
-        /** What the panel needs at normal font size (title, benefits, timeline, plans): the scene leaves room for it. */
-        val PanelNeed = 446.dp
+        /** What the panel needs at normal font size (title and its personal line, benefits, timeline, plans): the scene leaves room for it. */
+        val PanelNeed = 496.dp
         /**
          * A screen shorter than this pins only the button: the small print and the links go right
          * under the plans, so the plans are not hidden behind a tall footer.
@@ -692,6 +692,8 @@ object Dimens {
         val PanelBottom = 12.dp
         /** The mockup has 27 sp in a wider panel; 25 keeps "Keep Bun moving with you" on one line down to 360 dp. */
         val TitleSize = 25.sp
+        /** Between the title and the personal line under it ("Bun will nudge you every 45 min, …"). */
+        val NudgeGap = 4.dp
         val BenefitGap = 8.dp
         val BenefitTile = 34.dp
         val BenefitTileRadius = 11.dp

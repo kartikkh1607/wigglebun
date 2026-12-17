@@ -49,6 +49,10 @@ class PaywallScreenshotTest {
     @Test
     fun problem() = capture("paywall_problem") { PaywallProblemPreview() }
 
+    /** Three days, a night shift and 30 minutes: the personal line follows the user's own settings. */
+    @Test
+    fun customNudge() = capture("paywall_custom_nudge") { PaywallCustomNudgePreview() }
+
     @Test
     fun notice() = capture("paywall_notice") { PaywallNoticePreview() }
 
