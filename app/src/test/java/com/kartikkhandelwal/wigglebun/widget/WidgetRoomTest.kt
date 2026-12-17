@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kartikkhandelwal.wigglebun.R
 import com.kartikkhandelwal.wigglebun.ui.home.TimeOfDay
+import com.kartikkhandelwal.wigglebun.ui.theme.FlameChip
 import com.kartikkhandelwal.wigglebun.ui.theme.RoomPalette
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -49,5 +50,10 @@ class WidgetRoomTest {
             assertEquals(RoomPalette.Day.floor, palette.floor)
             assertEquals(RoomPalette.Day.rug, palette.rug)
         }
+    }
+
+    @Test
+    fun flameChipMatchesHome() {
+        assertEquals(FlameChip.toArgb(), color(R.color.widget_flame_chip))
     }
 }

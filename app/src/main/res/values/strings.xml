@@ -440,15 +440,16 @@
     <!-- Home-screen widget -->
     <string name="widget_label">Wigglebun</string>
     <string name="widget_description">See how your pet is doing and take a Bun Break.</string>
-    <string name="widget_since_break">since last break</string>
+    <!-- Under the minutes: when the sit timer started, a clock time that stays true between redraws, e.g. "since 2:15 PM" -->
+    <string name="widget_since_time">since %1$s</string>
     <string name="widget_take_break">Take a break</string>
     <string name="widget_sleeping_short">Zzz</string>
     <string name="widget_sleeping_title">Sleeping</string>
     <string name="widget_asleep_detail">Outside work hours</string>
     <!-- e.g. "Bun, tired" -->
     <string name="widget_cd_pet">%1$s, %2$s</string>
-    <!-- Large font sizes hide the pet and the "since last break" line, so TalkBack reads them here: "32 min since last break. Bun, tired" -->
-    <string name="widget_cd_time_and_pet">%1$s since last break. %2$s</string>
+    <!-- TalkBack for the minutes, with the "since" line and the pet (both hidden at large font sizes): "32 min since your last break at 2:15 PM. Bun, tired" -->
+    <string name="widget_cd_time_since">%1$s since your last break at %2$s. %3$s</string>
     <string name="widget_mood_happy">happy</string>
     <string name="widget_mood_tired">tired</string>
     <string name="widget_mood_stiff">getting stiff</string>

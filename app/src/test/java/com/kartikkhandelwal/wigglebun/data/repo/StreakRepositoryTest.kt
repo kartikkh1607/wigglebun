@@ -55,6 +55,20 @@ class StreakRepositoryTest {
         assertEquals("today met the goal, so it counts", 1, summary.days)
     }
 
+    /** The widget reads it once, with no screen collecting the flow: the same answer. */
+    @Test
+    fun currentMatchesTheFlow() {
+        app.alwaysWorkHours()
+        app.dailyGoalSince(app.today().minusDays(10))
+        val now = app.clock.instant()
+        val yesterday = now.minus(Duration.ofDays(1))
+        listOf(BreakType.WALK, BreakType.WALK, BreakType.NECK).forEach { app.logDone(it, yesterday) }
+        listOf(BreakType.STAND_UP, BreakType.EYES).forEach { app.logDone(it, now) }
+
+        val flow = summaryWhere { it.totalBreaks == 5 }
+        assertEquals(flow, runBlocking { withTimeout(TIMEOUT_MILLIS) { app.streaks.current() } })
+    }
+
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
     }

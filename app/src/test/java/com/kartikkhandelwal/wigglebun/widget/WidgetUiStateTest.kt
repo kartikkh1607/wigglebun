@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -118,5 +119,41 @@ class WidgetUiStateTest {
         assertEquals(WidgetRoom.ASLEEP, roomAt("13:00:00").asleep().room)
         assertEquals(R.drawable.widget_room_small_dusk, WidgetRoom.ASLEEP.small)
         assertEquals(R.drawable.widget_room_medium, WidgetRoom.NIGHT.medium)
+    }
+
+    // ---- Home's timer bar, the "since" clock time and the streak flame. ----
+
+    @Test
+    fun barIsTheShareOfTheIntervalCappedAtOne() {
+        assertEquals(30 / 45f, WidgetUiState.from(status(Mood.TIRED, sitMinutes = 30), PetId.BUN, "Bun").progress, 0.001f)
+        assertEquals(1f, WidgetUiState.from(status(Mood.STIFF, sitMinutes = 70), PetId.BUN, "Bun").progress, 0f)
+    }
+
+    /** "since 9:28" is when the sit timer started, on the phone's clock: it stays true between redraws. */
+    @Test
+    fun sinceIsWhenTheTimerStartedInThePhonesZone() {
+        val state = WidgetUiState.from(status(Mood.TIRED, sitMinutes = 32), PetId.BUN, "Bun", zone = ZoneOffset.UTC)
+        assertEquals(LocalTime.of(9, 28), state.since)
+        // 09:28 UTC is 14:58 in India.
+        assertEquals(LocalTime.of(14, 58), WidgetUiState.from(status(Mood.TIRED, sitMinutes = 32), PetId.BUN, "Bun", zone = ZoneId.of("Asia/Kolkata")).since)
+    }
+
+    @Test
+    fun asleepHasNoBarAndNoSince() {
+        val state = WidgetUiState.from(status(Mood.SLEEPING, sitMinutes = 0, isWorkTime = false), PetId.BUN, "Bun", streakDays = 4)
+        assertNull(state.since)
+        assertEquals(0f, state.progress, 0f)
+        // Outside work hours the streak still shows: it is the user's, and nothing is owed.
+        assertEquals(4, state.streakDays)
+    }
+
+    /** Locked: the pet naps with no timer, no bar and no streak, as calm as the locked Home. */
+    @Test
+    fun lockedHidesTheTimerAndTheStreak() {
+        val state = WidgetUiState.from(status(Mood.TIRED, sitMinutes = 32), PetId.BUN, "Bun", streakDays = 4).asleep()
+        assertNull(state.minutes)
+        assertNull(state.since)
+        assertEquals(0f, state.progress, 0f)
+        assertEquals(0, state.streakDays)
     }
 }

@@ -16,4 +16,6 @@
     <color name="widget_room_dusk_wall">#FFB9D3C2</color>
     <color name="widget_room_dusk_wall_lower">#FFA9C8B4</color>
     <color name="widget_room_dusk_floor">#FFE9DECD</color>
+    <!-- Home's streak flame chip (FlameChip in ui/theme/Color.kt) -->
+    <color name="widget_flame_chip">#FFFFE9DF</color>
 </resources>

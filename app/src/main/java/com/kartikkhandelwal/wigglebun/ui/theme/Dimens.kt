@@ -87,8 +87,7 @@ object Dimens {
         val MediumMinWidth = 250.dp
         val MinHeight = 110.dp
         val Padding = 12.dp
-        // Medium text column must fit 110dp minus padding: title + label + gap + button.
-        val ColumnGap = 6.dp
+        // Medium text column must fit 110dp less 8dp above and below: title + "since" line + bar + button.
         val ButtonHeight = 32.dp
         val ButtonHorizontalPadding = 14.dp
 
@@ -111,6 +110,20 @@ object Dimens {
         val PillPaddingHorizontal = 10.dp
         val PillPaddingVertical = 3.dp
         val PillPaddingHorizontalHugeText = 4.dp
+        /** The mood's colour beside the small widget's minutes: Home's timer bar in one dot. */
+        val MoodDot = 8.dp
+        val MoodDotGap = 5.dp
+
+        // Home's timer bar and streak flame chip, sized for the widget.
+        val BarHeight = 6.dp
+        val BarGap = 4.dp
+        val FlameIcon = 13.dp
+        val FlameGap = 2.dp
+        val FlamePaddingStart = 5.dp
+        val FlamePaddingEnd = 7.dp
+        val FlamePaddingVertical = 2.dp
+        /** The small widget's flame chip, in the room's top-right corner. */
+        val FlameInset = 8.dp
 
         // Medium: a room tile on the left, the text column on the white card.
         val MediumRoomWidth = 108.dp
