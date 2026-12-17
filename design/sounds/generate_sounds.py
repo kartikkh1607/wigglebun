@@ -82,6 +82,14 @@ def sparks(style):
     return bells([f, f * 1.25, f * 1.5], 0.07, dur=0.28, decay=9)
 
 
+def reminder_chirp():
+    """B3: the break reminder's notification sound: the pet's two-note chirp, a beat, and a soft
+    answering bell, so it reads as "Bun calling" and not as a message tone. About 0.7 s."""
+    c = chirp(640, "A")
+    b = bells([1280, 1612], 0.09, dur=0.35, decay=8)
+    return mix([(0, c), (0.36, b)], 0.75)
+
+
 def finish(y):
     y = lowpass(y, 6000)
     fade = int(SR * 0.01)
@@ -111,6 +119,8 @@ def main():
         save(chirp(pitches[n], "A"), RAW / f"bun_chirp_{n}.ogg")
     save(celebrate("A"), RAW / "celebrate.ogg")
     save(sparks("A"), RAW / "sparks.ogg")
+    # B3: the break reminder notification's own sound (on the break_reminders_chirp channel)
+    save(reminder_chirp(), RAW / "reminder_chirp.ogg")
     # placeholders for the Kenney slots
     save(note(880, 0.07, attack=0.003, decay=45, harm=(1.0, 0.1)), RAW / "tap_soft.ogg")
     save(note(660, 0.06, attack=0.003, decay=50, harm=(1.0, 0.0)), RAW / "toggle.ogg")

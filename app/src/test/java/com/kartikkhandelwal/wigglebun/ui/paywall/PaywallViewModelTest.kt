@@ -180,4 +180,25 @@ class PaywallViewModelTest {
         start()
         assertTrue(runBlocking { viewModel.entitled.first() })
     }
+
+    /** B3: opening the paywall makes no sound, even with premium already active. */
+    @Test
+    fun openingThePaywallMakesNoSound() {
+        start()
+        assertEquals(null, feel())
+        tearDown()
+        repo.premium.value = FakePremiumRepository.SAMPLE_TRIAL
+        start()
+        assertEquals(null, feel())
+    }
+
+    /** B3: the success sound waits for Play's confirmation: a pending payment makes none. */
+    @Test
+    fun aPendingPurchaseMakesNoSound() {
+        repo.purchaseResult = BillingResult.Pending
+        start()
+        viewModel.onPurchase(activity)
+        assertEquals(PaywallNotice.Pending, state.notice)
+        assertEquals(null, feel())
+    }
 }
