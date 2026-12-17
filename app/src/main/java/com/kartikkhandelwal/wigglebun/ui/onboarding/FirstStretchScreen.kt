@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +38,7 @@ import com.kartikkhandelwal.wigglebun.ui.breaksession.SESSION_START_ENERGY
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButton
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButtonStyle
 import com.kartikkhandelwal.wigglebun.ui.components.SheetPanel
+import com.kartikkhandelwal.wigglebun.ui.components.SpeechBubble
 import com.kartikkhandelwal.wigglebun.ui.components.StepDots
 import com.kartikkhandelwal.wigglebun.ui.home.RoomScene
 import com.kartikkhandelwal.wigglebun.ui.pet.PetNameSentence
@@ -92,12 +94,26 @@ fun FirstStretchScreen(
             Column(Modifier.fillMaxSize()) {
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val viewport = maxHeight
+                    val panelNeed = S.StretchPanelHeight * fontScale
                     // What the room may take once the panel has what it needs at this font size.
-                    val heightScale = (viewport - S.StretchPanelHeight * fontScale) / S.NamePanelTop
+                    val heightScale = (viewport - panelNeed) / S.NamePanelTop
                     val roomScale = minOf(fontRoomScale, heightScale).coerceIn(S.NameMinRoomScale, 1f)
-                    val roomHeight = S.NamePanelTop * roomScale
+                    // A tall phone has more than the naming screen's room: the room takes it (bubble
+                    // first, then a bigger pet, then plain wall), so the panel is no taller than its text.
+                    val spare = (viewport - panelNeed - S.NamePanelTop * roomScale).coerceAtLeast(0.dp)
+                    val bubble = spare >= S.StretchBubbleNeed && fontScale < S.NameHugeFontScale
+                    val petGrowth = (if (bubble) spare - S.StretchBubbleNeed else spare)
+                        .coerceAtMost(S.StretchPetMax - S.NamePetSize)
+                    val roomHeight = maxOf(S.NamePanelTop * roomScale, viewport - panelNeed)
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        StretchRoom(petName = petName, roomScale = roomScale, statusTop = statusTop)
+                        StretchRoom(
+                            petName = petName,
+                            roomScale = roomScale,
+                            roomHeight = roomHeight,
+                            petSize = S.NamePetSize * roomScale + petGrowth,
+                            bubble = bubble,
+                            statusTop = statusTop,
+                        )
                         SheetPanel(Modifier.fillMaxWidth().heightIn(min = viewport - roomHeight)) {
                             StepDots(step = ONBOARDING_STEPS, count = ONBOARDING_STEPS)
                             Column(verticalArrangement = Arrangement.spacedBy(S.NameTextGap)) {
@@ -135,28 +151,35 @@ fun FirstStretchScreen(
 }
 
 /**
- * The day room (clock and shelf included, as on Home) with the pet tired on its rug. The floor
- * carries on below the room to where the panel starts, as on the naming screen. The room never
- * gets shorter than the top bar plus the pet, so the pet never slides under Back or Skip.
+ * The day room (clock and shelf included, as on Home) with the pet tired on its rug and, where
+ * there is room, its Home line for a tired pet in a bubble above it. The room is [roomHeight]
+ * tall including the floor that carries on below it to where the panel starts (as on the naming
+ * screen); extra height is plain wall. It never gets shorter than the top bar plus the pet, so the
+ * pet never slides under Back or Skip.
  */
 @Composable
-private fun StretchRoom(petName: String, roomScale: Float, statusTop: Dp) {
+private fun StretchRoom(petName: String, roomScale: Float, roomHeight: Dp, petSize: Dp, bubble: Boolean, statusTop: Dp) {
+    val floor = (S.NamePanelTop - S.NameRoomHeight) * roomScale
     Column(Modifier.fillMaxWidth().background(Surfaces.Home.background)) {
-        Box(Modifier.fillMaxWidth().heightIn(min = S.NameRoomHeight * roomScale + statusTop)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = roomHeight - floor)) {
             RoomScene(Modifier.matchParentSize(), topInset = statusTop, roomScale = roomScale)
             Column(Modifier.fillMaxWidth().align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(statusTop + S.TopBarTop + S.TopBarButton))
+                if (bubble) {
+                    SpeechBubble(stringResource(R.string.home_line_tired), Modifier.widthIn(max = S.NameBubbleWidth))
+                    Spacer(Modifier.height(S.NameBubbleToPet))
+                }
                 PetView(
                     energy = SESSION_START_ENERGY,
                     mood = Mood.TIRED,
                     spec = PetSpecs.Bun,
                     name = petName,
-                    modifier = Modifier.size(S.NamePetSize * roomScale),
+                    modifier = Modifier.size(petSize),
                 )
                 Spacer(Modifier.height(S.NamePetFloorGap * roomScale))
             }
         }
-        Spacer(Modifier.height((S.NamePanelTop - S.NameRoomHeight) * roomScale))
+        Spacer(Modifier.height(floor))
     }
 }
 
