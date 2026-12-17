@@ -180,4 +180,10 @@ class HomeMapperTest {
         assertTrue(state.focus!!.doneToday)
         assertNull(map(status()).focus)
     }
+
+    /** The room follows the phone's clock in the zone given (A10): 10:30 in Kolkata is morning. */
+    @Test
+    fun theRoomFollowsTheTimeOfDay() {
+        assertEquals(TimeOfDay.Morning, map(status()).timeOfDay)
+    }
 }

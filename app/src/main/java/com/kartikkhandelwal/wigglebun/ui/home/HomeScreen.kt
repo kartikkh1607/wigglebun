@@ -271,6 +271,7 @@ fun HomeScreen(
                         accessories = state.pet.wearing,
                         sparks = state.sparks,
                         onOpenMenu = onOpenMenu,
+                        timeOfDay = state.timeOfDay,
                     )
                     TimerCard(
                         pill = state.pill,
