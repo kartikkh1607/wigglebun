@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.geometry.Offset
@@ -210,7 +209,7 @@ internal fun PetIdleFrame(spec: PetSpec, mood: Mood, action: IdleAction, progres
 }
 
 /** How a pet reacts to Home: eyes on a pressed card (down-left, down, down-right) and mid-hop after a break is done. */
-@Preview(name = "Home reactions", widthDp = 560)
+@Preview(name = "Home reactions", widthDp = 420)
 @Composable
 internal fun PetHomeReactionsPreview(spec: PetSpec = PetSpecs.Bun) {
     val frames = listOf(
@@ -220,9 +219,11 @@ internal fun PetHomeReactionsPreview(spec: PetSpec = PetSpecs.Bun) {
         Offset.Unspecified to 0.33f,
     )
     WigglebunTheme {
-        Row(
+        FlowRow(
             modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
             horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
         ) {
             frames.forEach { (look, hopSec) ->
                 val geometry = rememberPetGeometry(spec)
