@@ -66,6 +66,22 @@ class PetViewScreenshotTest {
         composeRule.onRoot().captureRoboImage("pet_all_poses.png")
     }
 
+    /** Mood moments (A6): a greeting's stretch, its yawn, a sigh. */
+    @Test fun moodMomentsBun() = captureMoments(PetSpecs.Bun, "bun")
+
+    @Test fun moodMomentsPip() = captureMoments(PetSpecs.Pip, "pip")
+
+    @Test fun moodMomentsToast() = captureMoments(PetSpecs.Toast, "toast")
+
+    @Test fun moodMomentsNimbus() = captureMoments(PetSpecs.Nimbus, "nimbus")
+
+    private fun captureMoments(spec: PetSpec, name: String) {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) { PetMoodMomentsPreview(spec) }
+        }
+        composeRule.onRoot().captureRoboImage("pet_mood_moments_$name.png")
+    }
+
     /** Home reactions (A5): eyes on a pressed card down-left, down, down-right, then mid-hop. */
     @Test fun homeReactionsBun() = captureReactions(PetSpecs.Bun, "bun")
 

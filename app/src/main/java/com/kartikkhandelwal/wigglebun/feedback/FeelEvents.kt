@@ -21,6 +21,9 @@ sealed interface FeelEvent {
     /** A session just started. */
     data object BreakStarted : FeelEvent
 
+    /** The pet's mood dropped to tired or stiff while Home is open: a short sigh, no haptic. */
+    data object Sighed : FeelEvent
+
     /** An action was blocked (e.g. work hours that start and end together). */
     data object Rejected : FeelEvent
 }
@@ -48,6 +51,7 @@ fun ConsumeFeel(events: Flow<FeelEvent>) {
                 FeelEvent.Success -> feel.confirm(FeelSound.Success)
                 FeelEvent.BreakStarted -> feel.play(FeelSound.BreakStart)
                 FeelEvent.Rejected -> feel.reject()
+                FeelEvent.Sighed -> feel.play(FeelSound.Sigh)
             }
         }
     }

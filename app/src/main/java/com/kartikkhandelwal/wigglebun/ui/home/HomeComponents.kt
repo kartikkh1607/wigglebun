@@ -139,6 +139,9 @@ fun HomeScene(
     lookAtInRoot: Offset = Offset.Unspecified,
     /** Each increase makes the pet hop once (a break card was marked done). */
     hopSignal: Int = 0,
+    /** Each increase: one sigh, or one greeting ([PetMoment]). */
+    sighSignal: Int = 0,
+    greetSignal: Int = 0,
 ) {
     // Edge-to-edge: the wall runs under the status bar; the mockup layout starts below it.
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -152,7 +155,7 @@ fun HomeScene(
                     Spacer(Modifier.weight(1f))
                     SparksPill(sparks)
                 }
-                PetWithLine(energy, mood, pet, petName, line, accessories, lookAtInRoot, hopSignal)
+                PetWithLine(energy, mood, pet, petName, line, accessories, lookAtInRoot, hopSignal, sighSignal, greetSignal)
             },
         ) { measurables, constraints ->
             val width = constraints.maxWidth
@@ -188,6 +191,8 @@ private fun PetWithLine(
     accessories: List<AccessoryId>,
     lookAtInRoot: Offset,
     hopSignal: Int,
+    sighSignal: Int,
+    greetSignal: Int,
 ) {
     val fontScale = LocalDensity.current.fontScale
     // The pet's eyes, in root coordinates, to turn a point on screen into a direction to look in.
@@ -204,6 +209,8 @@ private fun PetWithLine(
                 accessories = accessories,
                 lookAt = lookAt,
                 hopSignal = hopSignal,
+                sighSignal = sighSignal,
+                greetSignal = greetSignal,
                 modifier = Modifier
                     .size(H.PetWidth, H.PetHeight)
                     .onGloballyPositioned { coordinates ->

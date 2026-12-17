@@ -100,7 +100,7 @@ class FeelPlayer @Inject constructor(
         if (!policy.maySound()) return
         val id = soundIds[sound] ?: return
         if (!synchronized(loaded) { id in loaded }) return
-        runCatching { pool?.play(id, sound.volume, sound.volume, 1, 0, 1f) }
+        runCatching { pool?.play(id, sound.volume, sound.volume, 1, 0, sound.rate) }
     }
 
     /** The celebration's sounds, once per logged break. */
@@ -162,6 +162,7 @@ class FeelPlayer @Inject constructor(
         FeelSound.Celebrate -> R.raw.celebrate
         FeelSound.Sparks -> R.raw.sparks
         FeelSound.Success -> R.raw.success
+        FeelSound.Sigh -> R.raw.bun_chirp_3
     }
 
     private companion object {
