@@ -66,6 +66,22 @@ class PetViewScreenshotTest {
         composeRule.onRoot().captureRoboImage("pet_all_poses.png")
     }
 
+    /** Home reactions (A5): eyes on a pressed card down-left, down, down-right, then mid-hop. */
+    @Test fun homeReactionsBun() = captureReactions(PetSpecs.Bun, "bun")
+
+    @Test fun homeReactionsPip() = captureReactions(PetSpecs.Pip, "pip")
+
+    @Test fun homeReactionsToast() = captureReactions(PetSpecs.Toast, "toast")
+
+    @Test fun homeReactionsNimbus() = captureReactions(PetSpecs.Nimbus, "nimbus")
+
+    private fun captureReactions(spec: PetSpec, name: String) {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) { PetHomeReactionsPreview(spec) }
+        }
+        composeRule.onRoot().captureRoboImage("pet_home_reactions_$name.png")
+    }
+
     /** Each idle action at its most visible moment, for every pet (A4). */
     @Test fun idleActionsBun() = captureIdle(PetSpecs.Bun, "bun")
 

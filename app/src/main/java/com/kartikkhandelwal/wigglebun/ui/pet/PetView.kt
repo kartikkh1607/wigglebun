@@ -19,6 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -74,6 +77,13 @@ fun PetView(
     sleepZSide: SleepZSide = SleepZSide.RIGHT,
     pose: PoseSpec? = null,
     accessories: List<AccessoryId> = emptyList(),
+    /**
+     * Where something on screen has the pet's attention, as a direction from the pet (-1..1 each
+     * way, y down), or [Offset.Unspecified]. The eyes ease there and back. Animated pets only.
+     */
+    lookAt: Offset = Offset.Unspecified,
+    /** Each increase makes the pet hop once (not the value it starts with). Animated pets only. */
+    hopSignal: Int = 0,
     energyTweenMillis: Int = ENERGY_TWEEN_MS,
 ) {
     val moodSpec = mood.spec()
@@ -103,11 +113,18 @@ fun PetView(
     val currentMood by rememberUpdatedState(mood)
     val currentPosed by rememberUpdatedState(pose != null)
     val currentActions by rememberUpdatedState(spec.idleActions)
+    val currentLookAt by rememberUpdatedState(lookAt)
+    // Hops for a signal that went up while this pet was on screen, never for the starting value.
+    var hoppedFor by remember { mutableIntStateOf(hopSignal) }
+    LaunchedEffect(hopSignal) {
+        if (hopSignal > hoppedFor && animated) motion.requestHop()
+        hoppedFor = hopSignal
+    }
     if (animated) {
         LaunchedEffect(motion) {
             // One callback instance for the whole loop, so no per-frame lambda allocation.
             val onFrame: (Long) -> Unit = { nanos ->
-                motion.step(nanos, currentMood, currentMood.spec(), currentActions, currentPosed)
+                motion.step(nanos, currentMood, currentMood.spec(), currentActions, currentPosed, currentLookAt)
             }
             while (true) {
                 withFrameNanos(onFrame)
@@ -190,6 +207,35 @@ internal fun PetIdleFrame(spec: PetSpec, mood: Mood, action: IdleAction, progres
             still = true,
             sleepZSide = SleepZSide.RIGHT,
         )
+    }
+}
+
+/** How a pet reacts to Home: eyes on a pressed card (down-left, down, down-right) and mid-hop after a break is done. */
+@Preview(name = "Home reactions", widthDp = 420)
+@Composable
+internal fun PetHomeReactionsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames = listOf(
+        Offset(-0.6f, 0.8f) to -1f,
+        Offset(0f, 1f) to -1f,
+        Offset(0.6f, 0.8f) to -1f,
+        Offset.Unspecified to 0.33f,
+    )
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { (look, hopSec) ->
+                val geometry = rememberPetGeometry(spec)
+                val motion = remember(look, hopSec) { PetMotion().apply { showReactionFrame(look, hopSec) } }
+                val happy = Mood.HAPPY.spec()
+                Canvas(Modifier.size(120.dp, 126.dp)) {
+                    drawPet(geometry, spec, happy, 1f, happy.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
+                }
+            }
+        }
     }
 }
 

@@ -36,6 +36,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -126,6 +135,10 @@ fun HomeScene(
     onOpenMenu: () -> Unit,
     modifier: Modifier = Modifier,
     accessories: List<AccessoryId> = emptyList(),
+    /** A point on screen (root coordinates) the pet glances at, e.g. a card being pressed; Unspecified for none. */
+    lookAtInRoot: Offset = Offset.Unspecified,
+    /** Each increase makes the pet hop once (a break card was marked done). */
+    hopSignal: Int = 0,
     timeOfDay: TimeOfDay = TimeOfDay.Afternoon,
 ) {
     // Edge-to-edge: the wall runs under the status bar; the mockup layout starts below it.
@@ -141,7 +154,7 @@ fun HomeScene(
                     // Rolls up from the old balance when Home shows again after a break (A8).
                     SparksPill(sparks, rollUp = true)
                 }
-                PetWithLine(energy, mood, pet, petName, line, accessories)
+                PetWithLine(energy, mood, pet, petName, line, accessories, lookAtInRoot, hopSignal)
             },
         ) { measurables, constraints ->
             val width = constraints.maxWidth
@@ -175,8 +188,13 @@ private fun PetWithLine(
     petName: String,
     line: PetLine?,
     accessories: List<AccessoryId>,
+    lookAtInRoot: Offset,
+    hopSignal: Int,
 ) {
     val fontScale = LocalDensity.current.fontScale
+    // The pet's eyes, in root coordinates, to turn a point on screen into a direction to look in.
+    var eyesInRoot by remember { mutableStateOf(Offset.Unspecified) }
+    val lookAt = lookDirection(from = eyesInRoot, to = lookAtInRoot)
     Layout(
         modifier = Modifier.semantics(mergeDescendants = true) {},
         content = {
@@ -186,7 +204,15 @@ private fun PetWithLine(
                 spec = pet,
                 name = petName,
                 accessories = accessories,
-                modifier = Modifier.size(H.PetWidth, H.PetHeight).bunTap(mood, petName),
+                lookAt = lookAt,
+                hopSignal = hopSignal,
+                modifier = Modifier
+                    .size(H.PetWidth, H.PetHeight)
+                    .onGloballyPositioned { coordinates ->
+                        val size = coordinates.size
+                        eyesInRoot = coordinates.localToRoot(Offset(size.width / 2f, size.height * H.PetEyesFraction))
+                    }
+                    .bunTap(mood, petName),
             )
             if (line != null) SpeechBubble(stringResource(line.textRes))
         },
@@ -205,6 +231,17 @@ private fun PetWithLine(
             bubble?.place((width - bubble.width) / 2, 0)
         }
     }
+}
+
+/**
+ * The direction from [from] to [to] for [PetView]'s lookAt: a unit vector, or Unspecified when
+ * either point is unknown or they are (almost) the same place.
+ */
+internal fun lookDirection(from: Offset, to: Offset): Offset {
+    if (!from.isSpecified || !to.isSpecified) return Offset.Unspecified
+    val delta = to - from
+    val length = delta.getDistance()
+    return if (length < 1f) Offset.Unspecified else delta / length
 }
 
 private val PetLine.textRes: Int
@@ -469,15 +506,31 @@ fun BreakCard(
     onOpen: () -> Unit,
     onCheck: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Where a finger is pressing the card, in root coordinates, or Unspecified once it lifts (the pet glances there). */
+    onPress: (Offset) -> Unit = {},
 ) {
     val title = stringResource(card.type.labelRes)
+    val source = remember { MutableInteractionSource() }
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val currentOnPress by rememberUpdatedState(onPress)
+    LaunchedEffect(source) {
+        source.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> coordinates?.takeIf { it.isAttached }?.let {
+                    currentOnPress(it.localToRoot(interaction.pressPosition))
+                }
+                is PressInteraction.Release, is PressInteraction.Cancel -> currentOnPress(Offset.Unspecified)
+            }
+        }
+    }
     ChunkySurface(
         shape = WigglebunShapes.BreakCard,
         faceColor = Card,
         edgeHeight = H.CardEdge,
         onClick = onOpen,
         onClickLabel = stringResource(R.string.cd_open_break),
-        modifier = modifier.fillMaxWidth(),
+        interactionSource = source,
+        modifier = modifier.fillMaxWidth().onGloballyPositioned { coordinates = it },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = H.CardPaddingHorizontal, vertical = H.CardPaddingVertical),

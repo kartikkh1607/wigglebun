@@ -156,8 +156,8 @@ private fun DrawScope.drawBody(
         else -> mood.eyes
     }
     val eyeLine = geometry.eyeLines[eyes.ordinal]
-    // Looking aside moves only the eyes.
-    translate(motion.lookX, 0f) {
+    // Looking aside or at something on screen moves only the eyes.
+    translate(motion.eyeDx, motion.eyeDy) {
         if (eyeLine == null) {
             scale(1f, 1f - 0.9f * motion.blink, Offset(spec.pivot.x, spec.eyeLeft.y)) {
                 drawPath(geometry.eyeDots, spec.featureColor)

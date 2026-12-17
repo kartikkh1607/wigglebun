@@ -17,6 +17,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -72,6 +76,11 @@ import javax.inject.Inject
 
 private val H = Dimens.Home
 private const val ENTRANCE_SETTLE_MILLIS = 400L
+/** The pet keeps looking at a card this long after the finger lifts. */
+private const val GLANCE_HOLD_MILLIS = 600L
+
+/** True when a break type is done in [now] that wasn't in [seen]: the pet hops (once, whatever the count). */
+internal fun newlyDone(seen: List<String>, now: List<String>): Boolean = now.any { it !in seen }
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -254,6 +263,27 @@ fun HomeScreen(
         }
     }
 
+    // The pet glances at a card while it is pressed, and a moment after (a quick tap still reads).
+    var pressedAt by remember { mutableStateOf(Offset.Unspecified) }
+    var lookAt by remember { mutableStateOf(Offset.Unspecified) }
+    LaunchedEffect(pressedAt) {
+        if (pressedAt.isSpecified) {
+            lookAt = pressedAt
+        } else {
+            delay(GLANCE_HOLD_MILLIS)
+            lookAt = Offset.Unspecified
+        }
+    }
+    // One hop each time a card turns done while Home is shown, or since Home was last shown (back
+    // from the session that did it). Saved, so rotation or coming back again doesn't hop twice.
+    val doneTypes = state.breaks.filter { it.doneToday }.map { it.type.name }
+    var seenDone by rememberSaveable { mutableStateOf(doneTypes) }
+    var hopSignal by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(doneTypes) {
+        if (newlyDone(seen = seenDone, now = doneTypes)) hopSignal++
+        seenDone = doneTypes
+    }
+
     // The floor: the timer card, setup prompt and break cards sit on it (design/ui_v2/Main.dc.html).
     OnSurface(Surfaces.Home) {
         LazyColumn(
@@ -271,6 +301,8 @@ fun HomeScreen(
                         accessories = state.pet.wearing,
                         sparks = state.sparks,
                         onOpenMenu = onOpenMenu,
+                        lookAtInRoot = lookAt,
+                        hopSignal = hopSignal,
                         timeOfDay = state.timeOfDay,
                     )
                     TimerCard(
@@ -292,6 +324,7 @@ fun HomeScreen(
                     card = card,
                     onOpen = { onOpenBreak(card.type) },
                     onCheck = { onCheck(card.type) },
+                    onPress = { pressedAt = it },
                     modifier = Modifier
                         .padding(horizontal = Dimens.ScreenPadding)
                         // Mockup gap is 10 dp with the 3 dp edge drawn inside it.

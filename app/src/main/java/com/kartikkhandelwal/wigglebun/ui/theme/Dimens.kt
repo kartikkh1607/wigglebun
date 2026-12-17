@@ -260,6 +260,8 @@ object Dimens {
 
     /** Home screen, measured from design/ui_v2/Main.dc.html (focused card: mockups_source/FocusCard.dc.html). */
     object Home {
+        /** The pet's eyes sit this far down its box (y 106 of the 210 viewBox): where its glance starts from. */
+        const val PetEyesFraction = 106f / 210f
         /** The room below the status bar; it only grows when a large font makes the bubble taller. */
         val SceneHeight = 340.dp
         /** 170 dp wide at the viewBox's 200×210 proportions. */
