@@ -34,10 +34,13 @@ enum class MouthShape(val pathData: String, val filled: Boolean) {
     Open("M-8 -3 Q0 11 8 -3 Z", filled = true),
 }
 
-/** Side and Up are the mood arms; the rest are break-session poses ([PoseSpec]). */
-/** How much a steaming pet steams in a mood: wisps when happy, fainter when tired, none when stiff or asleep, puffs when celebrating. */
-enum class SteamLevel { None, Faint, Wisps, Puffs }
+/**
+ * How lively a pet's extra layer is in a mood (Chai's steam, Ember's flame): lively when happy or
+ * stretching, faint when tired, none when stiff or asleep, a burst when celebrating.
+ */
+enum class ExtraLevel { None, Faint, Lively, Burst }
 
+/** Side and Up are the mood arms; the rest are break-session poses ([PoseSpec]). */
 enum class ArmPose { Side, Up, Lap, Shrug, RollBack, RollDown, ReachRight, ReachLeft, MarchLeft, MarchRight }
 
 @Immutable
@@ -50,8 +53,8 @@ data class MoodSpec(
     val sweat: Boolean = false,
     val sleepZ: Boolean = false,
     val confetti: Boolean = false,
-    /** A steaming pet's steam in this mood (Chai, [SteamSpec]); other pets ignore it. */
-    val steam: SteamLevel = SteamLevel.None,
+    /** How lively a pet's extra layer is in this mood (Chai's steam, Ember's flame); other pets ignore it. */
+    val extra: ExtraLevel = ExtraLevel.None,
     /** Idle: one breath (scaleY 1 → 1 + amplitude → 1) per period; the body bobs in sync. */
     val breathPeriodSec: Float,
     val breathAmplitude: Float,
@@ -68,13 +71,13 @@ private val moodSpecs: List<MoodSpec> = Mood.entries.map { it.buildSpec() }
 private fun Mood.buildSpec(): MoodSpec = when (this) {
     Mood.HAPPY -> MoodSpec(
         eyes = EyeShape.Dots, mouth = MouthShape.Nose, leanDeg = 0f, arms = ArmPose.Side,
-        steam = SteamLevel.Wisps,
+        extra = ExtraLevel.Lively,
         breathPeriodSec = 2.5f, breathAmplitude = 0.03f, bobAmplitude = 2f, blinks = true,
         description = R.string.pet_desc_happy,
     )
     Mood.TIRED -> MoodSpec(
         eyes = EyeShape.Half, mouth = MouthShape.Flat, leanDeg = 2f, arms = ArmPose.Side,
-        steam = SteamLevel.Faint,
+        extra = ExtraLevel.Faint,
         breathPeriodSec = 3.5f, breathAmplitude = 0.02f, bobAmplitude = 1f, blinks = false,
         description = R.string.pet_desc_tired,
     )
@@ -86,14 +89,14 @@ private fun Mood.buildSpec(): MoodSpec = when (this) {
     )
     Mood.STRETCH -> MoodSpec(
         eyes = EyeShape.Happy, mouth = MouthShape.Nose, leanDeg = 0f, arms = ArmPose.Up,
-        steam = SteamLevel.Wisps,
+        extra = ExtraLevel.Lively,
         breathPeriodSec = 2.5f, breathAmplitude = 0.02f, bobAmplitude = 1f, blinks = false,
         description = R.string.pet_desc_stretch,
     )
     Mood.CELEBRATE -> MoodSpec(
         eyes = EyeShape.Happy, mouth = MouthShape.Open, leanDeg = -4f, arms = ArmPose.Up,
         confetti = true,
-        steam = SteamLevel.Puffs,
+        extra = ExtraLevel.Burst,
         breathPeriodSec = 2.5f, breathAmplitude = 0.03f, bobAmplitude = 2f, blinks = false,
         description = R.string.pet_desc_celebrate,
     )

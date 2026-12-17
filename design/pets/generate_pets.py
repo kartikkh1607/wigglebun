@@ -1,4 +1,4 @@
-"""Generates Pip / Toast / Nimbus / Chai assets in Bun's layer system (viewBox 0 0 200 210)."""
+"""Generates Pip / Toast / Nimbus / Chai / Ember assets in Bun's layer system (viewBox 0 0 200 210)."""
 import cairosvg, os, sys, json
 OUT = sys.argv[1]
 INK="#2B2A3A"; GREY="#E9E5DE"; CHEEK="#F7A58B"; SWEAT="#7FB8F5"; ZCOL="#B9A3F0"
@@ -59,7 +59,16 @@ PETS = {
    # The lip sits where Bun's raised arms would start: Chai raises them from the sides, lower down.
    arms_up='<ellipse cx="30" cy="86" rx="10" ry="19" transform="rotate(-32 30 86)"/><ellipse cx="170" cy="86" rx="10" ry="19" transform="rotate(32 170 86)"/>',
    sweat=(150, 72), z=(160, 30)),
+ # Ember: a little flame, earned by a 14-day streak (never sold). A teardrop with a pointed tip and
+ # a warm yellow core (FLAME_CORE) that flickers while idle and flares when celebrating. Yellow
+ # cheeks: the usual blush would vanish on the coral.
+ "ember": dict(name="Ember", color="#F7845E", edge="#E5683F", cheek="#FFD27A",
+   sil='<path d="M100 36 C114 62 162 88 162 138 C162 172 136 190 100 190 C64 190 38 172 38 138 C38 88 86 62 100 36 Z"/>',
+   arms_side=ARMS_SIDE, arms_up=ARMS_UP,
+   sweat=(150, 78), z=(150, 40)),
 }
+FLAME_CORE = '<path d="M100 52 C107 64 118 72 117 83 C116 92 108 97 100 97 C92 97 84 92 83 83 C82 72 93 64 100 52 Z"/>'
+FLAME_COLOR, FLAME_DRAINED = "#FFC857", "#F1EAE0"
 STEAM_COLOR = "#C9BFD3"
 STEAM = ('<g id="steam" fill="none" stroke="' + STEAM_COLOR + '" stroke-width="5" stroke-linecap="round">'
          '<path d="M78 42 C72 34 84 28 78 18"/><path d="M100 38 C94 28 106 22 100 10"/><path d="M122 42 C116 34 128 28 122 18"/></g>')
@@ -102,6 +111,10 @@ def mood_svg(key, mood):
     s.append('</g>')
     if "crust" in p: s.append(crust_layers(p, fill_top, m["energy"] >= 1))
     if key == "chai" and mood in STEAM_MOODS: s.append(STEAM_MOODS[mood])
+    if key == "ember":
+        core = FLAME_COLOR if fill_top < 96 else FLAME_DRAINED
+        flare = ' transform="translate(100 96) scale(1.3) translate(-100 -96)"' if mood == "celebrate" else ""
+        s.append(f'<g id="flame" fill="{core}"{flare}>{FLAME_CORE}</g>')
     s.append(EYES[m["eyes"]]); s.append(CHEEKS.replace(CHEEK, p.get("cheek", CHEEK)))
     if key == "pip": s.append(PIP_MOUTHS["open" if m["mouth"] == "open" else "closed"])
     else: s.append(MOUTHS[m["mouth"]])
@@ -127,6 +140,7 @@ def base_svg(key):
         band = p["sil"].replace('<path ', '<path fill="none" stroke-width="12" stroke-linejoin="round" ')
         s.append(f'<defs><clipPath id="sil">{p["sil"]}</clipPath></defs><g id="crust" clip-path="url(#sil)" stroke="{p["crust"]}">{band}</g>')
     if key == "chai": s.append(STEAM)
+    if key == "ember": s.append(f'<g id="flame" fill="{FLAME_COLOR}">{FLAME_CORE}</g>')
     s.append(EYES["dots"]); s.append(CHEEKS.replace(CHEEK, p.get("cheek", CHEEK)))
     s.append(PIP_MOUTHS["closed"] if key == "pip" else MOUTHS["smile"])
     s.append('</svg>')

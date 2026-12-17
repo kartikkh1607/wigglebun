@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -29,6 +30,16 @@ private const val COLOR_BLEND_BAND = 6f
 private const val Z_LOOP_SEC = 2.4f
 private const val SWEAT_LOOP_SEC = 1.8f
 private const val CONFETTI_POP_SEC = 0.45f
+/** Ember's flicker: how far the core stretches and sways while idle, and how big it flares when celebrating. */
+private const val FLICKER_STRETCH = 0.08f
+private const val TWO_PI_F = (2 * PI).toFloat()
+private const val FLICKER_WIDEN = 0.05f
+private const val FLICKER_SWAY_DEG = 3f
+private const val FLARE_SCALE = 1.3f
+private const val FLARE_SEC = 2.4f
+private const val FLARE_UP_SEC = 0.3f
+private const val FLARE_DOWN_SEC = 0.8f
+
 /** Each steam wisp rises this far (viewBox units) and fades over one loop; the wisps take turns. */
 private const val STEAM_LOOP_SEC = 2.4f
 private const val STEAM_RISE = 10f
@@ -144,9 +155,12 @@ private fun DrawScope.drawBody(
     val crustStroke = geometry.crustStroke
     if (crust != null && crustStroke != null) drawCrust(geometry, crust, crustStroke, fillTop)
     drawIntoCanvas { canvas -> canvas.restore() }
+    val flame = spec.flame
+    val core = geometry.flameCore
+    if (flame != null && core != null) drawFlameCore(flame, core, mood.extra, fillTop, motion, still)
     // Steam rises from the rim (Chai); a hat covers the rim, so none then.
     val steam = spec.steam
-    if (steam != null && accessories.none { it.slot == AccessorySlot.HEAD }) drawSteam(geometry, steam, mood.steam, motion, still)
+    if (steam != null && accessories.none { it.slot == AccessorySlot.HEAD }) drawSteam(geometry, steam, mood.extra, motion, still)
     // Accessories keep their colour (they don't drain); a scarf sits on the body, under the face.
     drawAccessories(spec, accessories, AccessorySlot.NECK)
     if (energy < 1f && accessories.any { it.slot == AccessorySlot.NECK }) drawFillEdgeOverNeck(geometry, spec, fillTop)
@@ -191,15 +205,55 @@ private fun DrawScope.drawBody(
 }
 
 /**
+ * Ember's flame core: in its colour while the fill reaches it, pale when drained. While idle it
+ * flickers (stretching, widening and swaying about its base; half as much when tired, still when
+ * stiff or asleep); when celebrating it flares up and settles. Still frames show the rest pose,
+ * flared for a celebration.
+ */
+private fun DrawScope.drawFlameCore(flame: FlameSpec, core: Path, level: ExtraLevel, fillTop: Float, motion: PetMotion, still: Boolean) {
+    val color = if (fillTop < flame.coloredAbove) flame.color else flame.drainedColor
+    var scaleX = 1f
+    var scaleY = 1f
+    var sway = 0f
+    when (level) {
+        ExtraLevel.None -> Unit
+        ExtraLevel.Faint, ExtraLevel.Lively -> if (!still) {
+            val k = if (level == ExtraLevel.Faint) 0.5f else 1f
+            val t = motion.loopSec
+            scaleY = 1f + k * FLICKER_STRETCH * (0.7f * sin(TWO_PI_F * 2.3f * t + 1f) + 0.3f * sin(TWO_PI_F * 5.1f * t))
+            scaleX = 1f + k * FLICKER_WIDEN * sin(TWO_PI_F * 1.7f * t)
+            sway = k * FLICKER_SWAY_DEG * sin(TWO_PI_F * 1.3f * t)
+        }
+        ExtraLevel.Burst -> {
+            val c = motion.celebrateSec
+            val flare = when {
+                still -> 1f
+                c < 0f || c >= FLARE_SEC -> 0f
+                // Up in 0.3 s, held, then back down over the last 0.8 s.
+                else -> min(1f, c / FLARE_UP_SEC) * (1f - ((c - (FLARE_SEC - FLARE_DOWN_SEC)) / FLARE_DOWN_SEC).coerceIn(0f, 1f))
+            }
+            scaleX = 1f + (FLARE_SCALE - 1f) * flare
+            scaleY = scaleX
+        }
+    }
+    withTransform({
+        if (sway != 0f) rotate(sway, flame.base)
+        if (scaleX != 1f || scaleY != 1f) scale(scaleX, scaleY, flame.base)
+    }) {
+        drawPath(core, color)
+    }
+}
+
+/**
  * Chai's steam for [level]: wisps that rise and fade one after another (fainter when tired), or a
  * celebration's puffs that pop out, float up and fade. Still frames show the wisps or puffs at rest.
  */
-private fun DrawScope.drawSteam(geometry: PetGeometry, steam: SteamSpec, level: SteamLevel, motion: PetMotion, still: Boolean) {
+private fun DrawScope.drawSteam(geometry: PetGeometry, steam: SteamSpec, level: ExtraLevel, motion: PetMotion, still: Boolean) {
     when (level) {
-        SteamLevel.None -> Unit
-        SteamLevel.Faint, SteamLevel.Wisps -> {
+        ExtraLevel.None -> Unit
+        ExtraLevel.Faint, ExtraLevel.Lively -> {
             val stroke = geometry.steamStroke ?: return
-            val strength = if (level == SteamLevel.Faint) FAINT_STEAM_ALPHA else 1f
+            val strength = if (level == ExtraLevel.Faint) FAINT_STEAM_ALPHA else 1f
             geometry.steamWisps.forEachIndexed { i, wisp ->
                 var dy = 0f
                 var alpha = 1f
@@ -211,7 +265,7 @@ private fun DrawScope.drawSteam(geometry: PetGeometry, steam: SteamSpec, level: 
                 translate(0f, dy) { drawPath(wisp, steam.color, alpha = alpha * strength, style = stroke) }
             }
         }
-        SteamLevel.Puffs -> {
+        ExtraLevel.Burst -> {
             val c = motion.celebrateSec
             if (!still && (c < 0f || c >= PUFF_FADE_FROM_SEC + PUFF_FADE_SEC)) return
             val pop = if (still) 1f else (c / PUFF_POP_SEC).coerceIn(0f, 1f)

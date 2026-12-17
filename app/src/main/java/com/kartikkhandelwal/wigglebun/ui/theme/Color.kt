@@ -128,6 +128,12 @@ val ChaiClayEdge = Color(0xFFCC8158)
 val ChaiBlush = Color(0xFFE0745A)
 /** Chai's steam: a soft lilac grey that shows on cream, mint and white. */
 val ChaiSteam = Color(0xFFC9BFD3)
+val EmberCoral = Color(0xFFF7845E)
+val EmberCoralEdge = Color(0xFFE5683F)
+/** Ember's cheeks: a warm yellow, as the usual blush would vanish on the coral. */
+val EmberCheek = Color(0xFFFFD27A)
+/** Ember's flame core while drained: a pale cream inside the grey. */
+val EmberCoreDrained = Color(0xFFF1EAE0)
 
 // Accessories (design/accessories/acc_*.svg).
 val AccessoryPetal = Color(0xFFF4A3C0)

@@ -43,6 +43,14 @@ data class CrustSpec(val width: Float, val color: Color, val drainedColor: Color
 data class SteamSpec(val wisps: List<String>, val puffs: List<OvalSpec>, val width: Float, val color: Color)
 
 /**
+ * A flame's core (Ember): [path] (absolute viewBox data) in [color] while the fill reaches it
+ * (fillTop above [coloredAbove]), in [drainedColor] otherwise. It flickers about [base] while
+ * idle and flares when celebrating ([MoodSpec.extra]).
+ */
+@Immutable
+data class FlameSpec(val path: String, val base: Offset, val coloredAbove: Float, val color: Color, val drainedColor: Color)
+
+/**
  * Everything needed to draw one pet with [PetView]. All coordinates are in the pet's SVG
  * viewBox (0 0 200 210 for every pet so far). Face shapes ([EyeShape], [MouthShape]) are
  * relative to the eye/mouth anchors and break-session arms come from [PoseLayers], so every pet
@@ -75,6 +83,7 @@ data class PetSpec(
     val beak: BeakSpec? = null,
     val crust: CrustSpec? = null,
     val steam: SteamSpec? = null,
+    val flame: FlameSpec? = null,
 
     val bodyColor: Color,
     val bodyEdgeColor: Color,

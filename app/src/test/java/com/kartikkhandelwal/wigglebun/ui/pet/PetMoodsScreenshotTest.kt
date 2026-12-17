@@ -39,7 +39,7 @@ class PetMoodsScreenshotTest(private val pet: PetId, private val mood: Mood) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0} {1}")
-        fun cases(): List<Array<Any>> = listOf(PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI).flatMap { pet ->
+        fun cases(): List<Array<Any>> = listOf(PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI, PetId.EMBER).flatMap { pet ->
             Mood.entries.map { mood -> arrayOf<Any>(pet, mood) }
         }
     }

@@ -139,6 +139,8 @@ class CollectionViewModel @Inject constructor(
                 AdoptResult.AlreadyOwned -> SheetStep.ADOPTED
                 // The balance changed meanwhile: back to the details, which now say how many are missing.
                 is AdoptResult.NotEnoughSparks -> SheetStep.DETAILS
+                // A streak pet that hasn't come yet: the details say how it comes.
+                AdoptResult.NotForSale -> SheetStep.DETAILS
             }
             selection.value = SheetSelection(pet, step)
             busy.value = false

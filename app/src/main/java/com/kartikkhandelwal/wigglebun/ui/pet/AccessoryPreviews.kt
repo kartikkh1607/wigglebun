@@ -17,7 +17,7 @@ import com.kartikkhandelwal.wigglebun.ui.theme.Cream
 import com.kartikkhandelwal.wigglebun.ui.theme.Dimens
 import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunTheme
 
-private val AllPets = listOf(PetSpecs.Bun, PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai)
+private val AllPets = listOf(PetSpecs.Bun, PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember)
 
 /** One head, face and neck item worn together. */
 private val Outfit = listOf(AccessoryId.BEANIE, AccessoryId.ROUND_GLASSES, AccessoryId.KNIT_SCARF)
