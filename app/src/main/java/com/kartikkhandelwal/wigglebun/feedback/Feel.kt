@@ -159,6 +159,7 @@ class FeelPlayer @Inject constructor(
         FeelSound.BunChirpMid -> R.raw.bun_chirp_2
         FeelSound.BunChirpLow -> R.raw.bun_chirp_3
         FeelSound.BreakStart -> R.raw.break_start
+        FeelSound.StepPop -> R.raw.step_pop
         FeelSound.Celebrate -> R.raw.celebrate
         FeelSound.Sparks -> R.raw.sparks
         FeelSound.Success -> R.raw.success

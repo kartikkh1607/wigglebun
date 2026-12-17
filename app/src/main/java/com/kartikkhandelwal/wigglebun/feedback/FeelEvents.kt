@@ -21,6 +21,12 @@ sealed interface FeelEvent {
     /** A session just started. */
     data object BreakStarted : FeelEvent
 
+    /**
+     * A break session moved on to its next step (its time ran out, or Next): a soft pop and a light
+     * tick. Never per second: only when the step really changes. [stepIndex] is the new step.
+     */
+    data class StepChanged(val stepIndex: Int) : FeelEvent
+
     /** An action was blocked (e.g. work hours that start and end together). */
     data object Rejected : FeelEvent
 }
@@ -47,6 +53,7 @@ fun ConsumeFeel(events: Flow<FeelEvent>) {
                 }
                 FeelEvent.Success -> feel.confirm(FeelSound.Success)
                 FeelEvent.BreakStarted -> feel.play(FeelSound.BreakStart)
+                is FeelEvent.StepChanged -> feel.tick(FeelSound.StepPop)
                 FeelEvent.Rejected -> feel.reject()
             }
         }
