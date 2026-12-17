@@ -303,6 +303,7 @@ fun HomeScreen(
                         onOpenMenu = onOpenMenu,
                         lookAtInRoot = lookAt,
                         hopSignal = hopSignal,
+                        timeOfDay = state.timeOfDay,
                     )
                     TimerCard(
                         pill = state.pill,

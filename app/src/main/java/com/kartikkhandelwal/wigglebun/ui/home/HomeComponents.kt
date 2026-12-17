@@ -139,6 +139,7 @@ fun HomeScene(
     lookAtInRoot: Offset = Offset.Unspecified,
     /** Each increase makes the pet hop once (a break card was marked done). */
     hopSignal: Int = 0,
+    timeOfDay: TimeOfDay = TimeOfDay.Afternoon,
 ) {
     // Edge-to-edge: the wall runs under the status bar; the mockup layout starts below it.
     val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -146,7 +147,7 @@ fun HomeScene(
         Layout(
             modifier = modifier.fillMaxWidth(),
             content = {
-                RoomScene(topInset = topInset)
+                RoomScene(palette = timeOfDay.palette, topInset = topInset)
                 Row(Modifier.padding(horizontal = H.TopBarPadding), verticalAlignment = Alignment.CenterVertically) {
                     MenuButton(onOpenMenu)
                     Spacer(Modifier.weight(1f))
