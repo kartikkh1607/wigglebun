@@ -182,11 +182,6 @@ object Dimens {
         val NameCtaTop = 12.dp
         val NameCtaBottom = 32.dp
 
-        // Interval and first stretch still use the earlier layout (no ui_v2 restyle yet)
-        val NameTextTop = 16.dp
-        val NameFieldHorizontal = 24.dp
-        val NameButtonHorizontal = 24.dp
-
         // Work hours and interval (no mockup)
         val QuestionTop = 8.dp
         val QuestionGap = 12.dp
@@ -200,9 +195,9 @@ object Dimens {
         val SheetBottom = 24.dp
         val SheetGap = 16.dp
 
-        // First stretch and the paywall placeholder (no mockup)
-        val StretchPetSize = 220.dp
-        val StretchButtonBottom = 24.dp
+        // First stretch (UI v2 style, the naming screen's room and panel; no mockup of its own)
+        /** What the stretch offer's panel needs at normal font size: dots, a two-line title, two lines of text. */
+        val StretchPanelHeight = 200.dp
     }
 
     /** The Settings tab, measured from design/ui_v2/Settings.dc.html. */
