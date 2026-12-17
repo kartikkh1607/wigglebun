@@ -93,6 +93,10 @@ internal class PetGeometry(
     val silhouetteMaskPaint = Paint().apply { blendMode = BlendMode.DstIn }
     val crustStroke: Stroke? = spec.crust?.let { Stroke(width = it.width, join = StrokeJoin.Round) }
 
+    /** Steam (Chai): each wisp on its own, so each can rise on its own phase. */
+    val steamWisps: List<Path> = spec.steam?.wisps?.map(::parse).orEmpty()
+    val steamStroke: Stroke? = spec.steam?.let { Stroke(width = it.width, cap = StrokeCap.Round) }
+
     // Stroke widths from the mood SVGs, in viewBox units (the canvas is scaled before drawing).
     val eyeStroke = Stroke(width = 3.6f, cap = StrokeCap.Round)
     val mouthStroke = Stroke(width = 3f, cap = StrokeCap.Round, join = StrokeJoin.Round)

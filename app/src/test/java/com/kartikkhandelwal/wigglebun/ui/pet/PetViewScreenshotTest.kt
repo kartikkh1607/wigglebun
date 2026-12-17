@@ -73,6 +73,8 @@ class PetViewScreenshotTest {
 
     @Test fun allPosesNimbus() = capturePoses(PetSpecs.Nimbus, "nimbus")
 
+    @Test fun allPosesChai() = capturePoses(PetSpecs.Chai, "chai")
+
     private fun capturePoses(spec: PetSpec, name: String) {
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) { PetAllPosesPreview(spec) }

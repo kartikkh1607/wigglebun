@@ -85,6 +85,14 @@ data class WidgetUiState(
                 Mood.CELEBRATE -> R.drawable.nimbus_mood_celebrate
                 Mood.SLEEPING -> R.drawable.nimbus_mood_sleep
             }
+            PetId.CHAI -> when (mood) {
+                Mood.HAPPY -> R.drawable.chai_mood_happy
+                Mood.TIRED -> R.drawable.chai_mood_tired
+                Mood.STIFF -> R.drawable.chai_mood_stiff
+                Mood.STRETCH -> R.drawable.chai_mood_stretch
+                Mood.CELEBRATE -> R.drawable.chai_mood_celebrate
+                Mood.SLEEPING -> R.drawable.chai_mood_sleep
+            }
         }
     }
 }

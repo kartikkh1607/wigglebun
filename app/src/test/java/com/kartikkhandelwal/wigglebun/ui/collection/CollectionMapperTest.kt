@@ -22,7 +22,7 @@ class CollectionMapperTest {
     @Test
     fun gridListsEveryPetCheapestFirstWithItsStatus() {
         val s = state(setOf(PetId.BUN, PetId.TOAST), active = PetId.TOAST, sparks = 0)
-        assertEquals(listOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS), s.pets.map { it.id })
+        assertEquals(listOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI), s.pets.map { it.id })
         assertEquals(listOf(PetStatus.OWNED, PetStatus.LOCKED, PetStatus.ACTIVE, PetStatus.LOCKED), s.pets.map { it.status })
         assertEquals(listOf(0, 75, 150, 300), s.pets.map { it.price })
         assertNull(s.sheet)

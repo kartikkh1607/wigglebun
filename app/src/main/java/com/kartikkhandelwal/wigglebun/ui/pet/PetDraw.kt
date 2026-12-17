@@ -29,6 +29,15 @@ private const val COLOR_BLEND_BAND = 6f
 private const val Z_LOOP_SEC = 2.4f
 private const val SWEAT_LOOP_SEC = 1.8f
 private const val CONFETTI_POP_SEC = 0.45f
+/** Each steam wisp rises this far (viewBox units) and fades over one loop; the wisps take turns. */
+private const val STEAM_LOOP_SEC = 2.4f
+private const val STEAM_RISE = 10f
+private const val FAINT_STEAM_ALPHA = 0.5f
+/** A celebration's puffs pop out, then float up and fade before CELEBRATE's 3 s are up. */
+private const val PUFF_POP_SEC = 0.4f
+private const val PUFF_FADE_FROM_SEC = 1.6f
+private const val PUFF_FADE_SEC = 0.8f
+private const val PUFF_RISE_PER_SEC = 8f
 
 /**
  * Draws one frame of the pet, layer by layer in SVG order (feet, arms, silhouette fill,
@@ -135,6 +144,9 @@ private fun DrawScope.drawBody(
     val crustStroke = geometry.crustStroke
     if (crust != null && crustStroke != null) drawCrust(geometry, crust, crustStroke, fillTop)
     drawIntoCanvas { canvas -> canvas.restore() }
+    // Steam rises from the rim (Chai); a hat covers the rim, so none then.
+    val steam = spec.steam
+    if (steam != null && accessories.none { it.slot == AccessorySlot.HEAD }) drawSteam(geometry, steam, mood.steam, motion, still)
     // Accessories keep their colour (they don't drain); a scarf sits on the body, under the face.
     drawAccessories(spec, accessories, AccessorySlot.NECK)
     if (energy < 1f && accessories.any { it.slot == AccessorySlot.NECK }) drawFillEdgeOverNeck(geometry, spec, fillTop)
@@ -175,6 +187,45 @@ private fun DrawScope.drawBody(
             alpha = if (t < 0.15f) t / 0.15f else 1f - ((t - 0.15f) / 0.85f).let { it * it }
         }
         translate(0f, dy) { drawPath(geometry.sweatDrop, spec.sweatColor, alpha = alpha) }
+    }
+}
+
+/**
+ * Chai's steam for [level]: wisps that rise and fade one after another (fainter when tired), or a
+ * celebration's puffs that pop out, float up and fade. Still frames show the wisps or puffs at rest.
+ */
+private fun DrawScope.drawSteam(geometry: PetGeometry, steam: SteamSpec, level: SteamLevel, motion: PetMotion, still: Boolean) {
+    when (level) {
+        SteamLevel.None -> Unit
+        SteamLevel.Faint, SteamLevel.Wisps -> {
+            val stroke = geometry.steamStroke ?: return
+            val strength = if (level == SteamLevel.Faint) FAINT_STEAM_ALPHA else 1f
+            geometry.steamWisps.forEachIndexed { i, wisp ->
+                var dy = 0f
+                var alpha = 1f
+                if (!still) {
+                    val t = ((motion.loopSec / STEAM_LOOP_SEC) + i.toFloat() / geometry.steamWisps.size) % 1f
+                    dy = -STEAM_RISE * (t - 0.5f)
+                    alpha = sin(PI.toFloat() * t)
+                }
+                translate(0f, dy) { drawPath(wisp, steam.color, alpha = alpha * strength, style = stroke) }
+            }
+        }
+        SteamLevel.Puffs -> {
+            val c = motion.celebrateSec
+            if (!still && (c < 0f || c >= PUFF_FADE_FROM_SEC + PUFF_FADE_SEC)) return
+            val pop = if (still) 1f else (c / PUFF_POP_SEC).coerceIn(0f, 1f)
+            val rise = if (still) 0f else -PUFF_RISE_PER_SEC * c
+            val alpha = if (still) 1f else 1f - ((c - PUFF_FADE_FROM_SEC) / PUFF_FADE_SEC).coerceIn(0f, 1f)
+            steam.puffs.forEach { puff ->
+                drawOval(
+                    steam.color,
+                    topLeft = Offset(puff.cx - puff.rx * pop, puff.cy - puff.ry * pop + rise),
+                    size = Size(2 * puff.rx * pop, 2 * puff.ry * pop),
+                    alpha = alpha,
+                )
+            }
+        }
     }
 }
 

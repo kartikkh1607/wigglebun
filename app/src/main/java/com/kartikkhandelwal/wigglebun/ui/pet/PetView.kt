@@ -273,6 +273,10 @@ private fun ToastMoodsPreview() = PetAllMoodsPreview(PetSpecs.Toast)
 @Composable
 private fun NimbusMoodsPreview() = PetAllMoodsPreview(PetSpecs.Nimbus)
 
+@Preview(name = "Chai moods", widthDp = 420)
+@Composable
+private fun ChaiMoodsPreview() = PetAllMoodsPreview(PetSpecs.Chai)
+
 @Preview(name = "Locked", widthDp = 420)
 @Composable
 private fun LockedPetsPreview() {
@@ -281,7 +285,7 @@ private fun LockedPetsPreview() {
             modifier = Modifier.background(Card).padding(Dimens.ScreenPadding),
             horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
         ) {
-            listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus).forEach { spec ->
+            listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai).forEach { spec ->
                 LockedPetView(spec, description = stringResource(spec.defaultName), modifier = Modifier.size(112.dp))
             }
         }
