@@ -125,6 +125,9 @@ private fun DrawScope.drawBody(
     still: Boolean,
     accessories: List<AccessoryId>,
 ) {
+    // Leaves grow behind the head (Sprig): drawn first, so the body covers their stems.
+    val leaves = spec.leaves
+    if (leaves != null) drawLeaves(geometry, leaves, energy)
     val armPose = pose?.arms ?: mood.arms
     val arms = geometry.arms[armPose.ordinal]
     // Rolled-back arms sit behind the body in the darker edge colour (more_stretch_frames.svg).
@@ -201,6 +204,24 @@ private fun DrawScope.drawBody(
             alpha = if (t < 0.15f) t / 0.15f else 1f - ((t - 0.15f) / 0.85f).let { it * it }
         }
         translate(0f, dy) { drawPath(geometry.sweatDrop, spec.sweatColor, alpha = alpha) }
+    }
+}
+
+/**
+ * Sprig's leaves at [energy]: green at full energy, blending to grey and wilting down and out as
+ * it drops (the energy tween makes them perk up again after a break).
+ */
+private fun DrawScope.drawLeaves(geometry: PetGeometry, leaves: LeavesSpec, energy: Float) {
+    val e = energy.coerceIn(0f, 1f)
+    val color = lerp(leaves.drainedColor, leaves.color, e)
+    geometry.leaves.forEachIndexed { i, leaf ->
+        val cx = leaves.leaves[i].cx
+        val side = when {
+            cx < leaves.base.x -> -1f
+            cx > leaves.base.x -> 1f
+            else -> 0.5f
+        }
+        rotate((1f - e) * leaves.wiltDeg * side, leaves.base) { drawPath(leaf, color) }
     }
 }
 

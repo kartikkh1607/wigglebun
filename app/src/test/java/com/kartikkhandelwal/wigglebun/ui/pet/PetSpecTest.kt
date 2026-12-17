@@ -75,7 +75,7 @@ class PetSpecTest {
 
     @Test
     fun collectionPetsShareBunsSystem() {
-        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember).forEach { pet ->
+        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember, PetSpecs.Sprig).forEach { pet ->
             assertEquals(bun.fillTop(0.55f), pet.fillTop(0.55f), 0.01f)
             assertEquals(bun.feet, pet.feet)
             assertEquals(bun.eyeLeft, pet.eyeLeft)
@@ -170,5 +170,17 @@ class PetSpecTest {
         PetId.entries.filter { it != PetId.EMBER }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != ember.bodyColor) }
         assertTrue(ember.bodyPath.startsWith("M100 36"))
         assertEquals(ember.fillTopFull, 36f)
+    }
+
+    /** C3: only Sprig has leaves; they sit above the fill's top (so they drain on their own) and its pink is its own. */
+    @Test
+    fun sprigsLeavesDrainOnTheirOwn() {
+        assertEquals(listOf(PetId.SPRIG), PetId.entries.filter { PetSpecs.of(it).leaves != null })
+        val sprig = PetSpecs.Sprig
+        val leaves = sprig.leaves!!
+        leaves.leaves.forEach { assertTrue("a leaf reaches below the body's top", it.cy - it.ry < sprig.fillTopFull) }
+        assertTrue(leaves.wiltDeg > 0f)
+        assertTrue(sprig.bodyColor != PetGrey)
+        PetId.entries.filter { it != PetId.SPRIG }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != sprig.bodyColor) }
     }
 }

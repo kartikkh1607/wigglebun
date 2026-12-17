@@ -101,6 +101,14 @@ data class WidgetUiState(
                 Mood.CELEBRATE -> R.drawable.ember_mood_celebrate
                 Mood.SLEEPING -> R.drawable.ember_mood_sleep
             }
+            PetId.SPRIG -> when (mood) {
+                Mood.HAPPY -> R.drawable.sprig_mood_happy
+                Mood.TIRED -> R.drawable.sprig_mood_tired
+                Mood.STIFF -> R.drawable.sprig_mood_stiff
+                Mood.STRETCH -> R.drawable.sprig_mood_stretch
+                Mood.CELEBRATE -> R.drawable.sprig_mood_celebrate
+                Mood.SLEEPING -> R.drawable.sprig_mood_sleep
+            }
         }
     }
 }
