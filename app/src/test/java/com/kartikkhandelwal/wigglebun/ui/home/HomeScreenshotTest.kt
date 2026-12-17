@@ -74,6 +74,17 @@ class HomeScreenshotTest {
 
     @Test fun celebrate() = capture("celebrate", home(HomePreviewStates.Celebrate))
 
+    /** No work hours set: the pet asks for them in its own voice (D4). */
+    @Test fun asleepNoWorkHours() = capture("asleep_no_work_hours", home(HomePreviewStates.Asleep.copy(pill = PillState.Asleep(null))))
+
+    /** The widest name on a small phone: only the name shortens, the timer card keeps its height. */
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    @Test
+    fun asleepNoWorkHoursWidestName() = capture(
+        "asleep_no_work_hours_widest_name",
+        home(HomePreviewStates.Asleep.copy(pill = PillState.Asleep(null), pet = ActivePet(PetId.BUN, chosenName = TestPetNames.WIDEST))),
+    )
+
     /** The room by the time of day (A10): sunrise window, sunset window, night window with the lamp on. */
     @Test fun morning() = capture("morning", home(HomePreviewStates.Happy.copy(timeOfDay = TimeOfDay.Morning)))
 

@@ -18,6 +18,9 @@ enum class FeelSound(val volume: Float, val rate: Float = 1f) {
     Sparks(0.5f),
     Success(0.8f),
 
+    /** A once-per-lifetime streak milestone (3 / 7 / 14 / 30 days) was paid: a longer jingle after the celebration. */
+    StreakMilestone(0.8f),
+
     /** The pet sighs as its mood drops: a breathy out-breath over a soft falling hum (sigh.ogg). */
     Sigh(0.4f),
 }
@@ -57,15 +60,17 @@ class FeelPolicy(
 
     /**
      * The celebration's sounds, once per logged break ([breakKey] identifies it). The sparks sound
-     * follows only when sparks were granted, and `success` is never part of it.
+     * follows only when sparks were granted, and `success` is never part of it. When the break paid
+     * a lifetime streak milestone ([streakMilestone]), its jingle follows once the celebration ends.
      */
-    fun celebrationCues(breakKey: Any, sparksGranted: Int): List<SoundCue> {
+    fun celebrationCues(breakKey: Any, sparksGranted: Int, streakMilestone: Boolean = false): List<SoundCue> {
         if (breakKey in celebrated) return emptyList()
         celebrated.addLast(breakKey)
         if (celebrated.size > REMEMBERED_CELEBRATIONS) celebrated.removeFirst()
         return buildList {
             add(SoundCue(nextCelebration()))
             if (sparksGranted > 0) add(SoundCue(FeelSound.Sparks, SPARKS_DELAY_MILLIS))
+            if (streakMilestone) add(SoundCue(FeelSound.StreakMilestone, MILESTONE_DELAY_MILLIS))
         }
     }
 
@@ -88,6 +93,9 @@ class FeelPolicy(
 
         const val BUN_TAP_COOLDOWN_MILLIS = 800L
         const val SPARKS_DELAY_MILLIS = 400L
+
+        /** After the longest celebration sound (1.25 s), so the two jingles never overlap. */
+        const val MILESTONE_DELAY_MILLIS = 1300L
         private const val REMEMBERED_CELEBRATIONS = 8
 
         /** HAPPY brighter; TIRED and STIFF lower and softer. Others use the middle chirp. */

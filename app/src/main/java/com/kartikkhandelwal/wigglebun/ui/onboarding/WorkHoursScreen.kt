@@ -141,12 +141,11 @@ fun WorkHoursScreen(
         modifier = modifier,
         continueEnabled = draft.canSave,
         error = draft.shownProblem(problem)?.let {
-            stringResource(
-                when (it) {
-                    WorkHoursProblem.NO_DAYS -> R.string.hours_no_days
-                    WorkHoursProblem.SAME_TIME -> R.string.hours_same_time
-                },
-            )
+            when (it) {
+                // The whole name, wrapping if it must (the line sits above Continue, not in a card).
+                WorkHoursProblem.NO_DAYS -> stringResource(R.string.hours_no_days, petName)
+                WorkHoursProblem.SAME_TIME -> stringResource(R.string.hours_same_time)
+            }
         },
         scene = { scale -> HoursScene(draft, petName, scale) },
     ) {
@@ -318,8 +317,8 @@ internal fun WorkHoursPreview() {
 /** Every day unticked: Continue is off straight away, and the reason shows above it. */
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
-internal fun WorkHoursNoDaysPreview() {
-    WigglebunTheme { WorkHoursScreen(PreviewDraft.copy(days = emptySet()), null, "Bun", {}, {}, {}, {}, {}) }
+internal fun WorkHoursNoDaysPreview(petName: String = "Bun") {
+    WigglebunTheme { WorkHoursScreen(PreviewDraft.copy(days = emptySet()), null, petName, {}, {}, {}, {}, {}) }
 }
 
 /** Continue was tapped with the same start and end: the step stays, and the reason shows above Continue. */

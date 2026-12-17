@@ -83,4 +83,11 @@ class RewardRulesTest {
         assertEquals(null, RewardRules.dayOfBreakKey("unlock:pip"))
         assertEquals(null, RewardRules.dayOfBreakKey("break:not-a-date:WALK"))
     }
+
+    @Test
+    fun onlyTheFourLifetimeMilestonesCountAsMilestonesForTheJingle() {
+        val bonuses = RewardRules.bonusesFor(streakDays = 90, streakStart = start).map { it.milestone }
+        assertEquals(listOf(3, 7, 14, 30), bonuses.filter(RewardRules::isLifetimeMilestone).map { it.days })
+        assertEquals(listOf(60, 90), bonuses.filterNot(RewardRules::isLifetimeMilestone).map { it.days })
+    }
 }

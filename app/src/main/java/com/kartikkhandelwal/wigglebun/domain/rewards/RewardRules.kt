@@ -32,6 +32,9 @@ object RewardRules {
     const val REPEAT_EVERY_DAYS = 30
     const val REPEAT_BONUS = 250
 
+    /** True for one of the once-per-lifetime [MILESTONES], false for a repeat bonus (day 60, 90, …). */
+    fun isLifetimeMilestone(milestone: Milestone): Boolean = milestone in MILESTONES
+
     fun milestonesReached(streakDays: Int): List<Milestone> = MILESTONES.filter { it.days <= streakDays }
 
     /**
