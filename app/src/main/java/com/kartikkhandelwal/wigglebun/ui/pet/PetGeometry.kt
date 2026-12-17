@@ -49,6 +49,19 @@ internal class PetGeometry(
         else PoseLayers.feet[pose]?.let { ovals(poseFeetOvals(spec, it)) } ?: feetStanding
     }
     val earsInner: Path = ovals(spec.earsInner)
+
+    /** The silhouette and inner ears with one ear flicked ([PetSpec.earTwitch]); null for a pet without ears. */
+    val silhouetteTwitch: Path? = spec.earTwitch?.let { twitch ->
+        val ears = spec.silhouetteOvals.mapIndexed { i, oval -> if (i == twitch.silhouetteOval) oval.turned(twitch) else oval }
+        Path.combine(PathOperation.Union, parse(spec.bodyPath), ovals(ears))
+    }
+    val earsInnerTwitch: Path? = spec.earTwitch?.let { twitch ->
+        ovals(spec.earsInner.mapIndexed { i, oval -> if (i == twitch.innerOval) oval.turned(twitch) else oval })
+    }
+
+    /** A yawn's open mouth: an O under the nose, filled; scaled by how wide the yawn is. */
+    val yawnMouth: Path = ovals(listOf(OvalSpec(spec.mouthAnchor.x, spec.mouthAnchor.y + YAWN_MOUTH_DROP, YAWN_MOUTH_RX, YAWN_MOUTH_RY)))
+    val yawnMouthCentre = Offset(spec.mouthAnchor.x, spec.mouthAnchor.y + YAWN_MOUTH_DROP - YAWN_MOUTH_RY)
     val cheeks: Path = ovals(spec.cheeks)
 
     val eyeDots: Path = ovals(
@@ -118,6 +131,19 @@ internal class PetGeometry(
     internal companion object {
         /** A four-point twinkle, 18 viewBox units across, centred on (0, 0). */
         const val SPARKLE = "M0 -9 Q1.5 -1.5 9 0 Q1.5 1.5 0 9 Q-1.5 1.5 -9 0 Q-1.5 -1.5 0 -9 Z"
+        private const val YAWN_MOUTH_DROP = 4f
+        private const val YAWN_MOUTH_RX = 5f
+        private const val YAWN_MOUTH_RY = 6.5f
+
+        /** [this] oval turned about the twitch's pivot (its own rotation turns with it). */
+        fun OvalSpec.turned(twitch: EarTwitchSpec): OvalSpec {
+            val rad = Math.toRadians(twitch.degrees.toDouble())
+            val dx = cx - twitch.pivot.x
+            val dy = cy - twitch.pivot.y
+            val x = twitch.pivot.x + dx * kotlin.math.cos(rad) - dy * kotlin.math.sin(rad)
+            val y = twitch.pivot.y + dx * kotlin.math.sin(rad) + dy * kotlin.math.cos(rad)
+            return copy(cx = x.toFloat(), cy = y.toFloat(), rotationDeg = rotationDeg + twitch.degrees)
+        }
 
         fun parse(pathData: String): Path = PathParser().parsePathString(pathData).toPath()
 

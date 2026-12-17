@@ -76,4 +76,6 @@ internal val PipSpec = PetSpec(
     sleepZAnchorLeft = Offset(39f, 46f),
     // HEAD on top of the head, under the feather tuft (which a hat covers).
     accessoryAnchors = AccessorySpecs.DefaultAnchors + (AccessorySlot.HEAD to AccessoryAnchor(Offset(100f, 54f), scale = 0.95f)),
+    // Its tap chirps and sigh: a little bird: higher and quicker (B2).
+    voice = 1.3f,
 )

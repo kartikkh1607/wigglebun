@@ -54,6 +54,9 @@ private const val PUFF_FADE_FROM_SEC = 1.6f
 private const val PUFF_FADE_SEC = 0.8f
 private const val PUFF_RISE_PER_SEC = 8f
 
+/** A celebration's spin turns about this point, this far above the ground (viewBox units): about the body's middle. */
+private const val SPIN_PIVOT_HEIGHT = 72f
+
 /**
  * Draws one frame of the pet, layer by layer in SVG order (feet, arms, silhouette fill,
  * ears_inner, eyes, cheeks, mouth, extras). Everything is drawn in viewBox units after one
@@ -94,6 +97,8 @@ internal fun DrawScope.drawPet(
 
         withTransform({
             translate(0f, motion.jumpY)
+            // A celebration's spin turns the whole pet about its middle, feet included (it is in the air).
+            if (motion.spinDeg != 0f) rotate(motion.spinDeg, Offset(spec.pivot.x, spec.groundY - SPIN_PIVOT_HEIGHT))
             scale(motion.jumpScaleX, motion.jumpScaleY, Offset(spec.pivot.x, spec.groundY))
         }) {
             // Feet stay planted: they don't lean, breathe or take the pose transform (CLAUDE.md §7).
@@ -104,11 +109,11 @@ internal fun DrawScope.drawPet(
             withTransform({
                 // Mood lean tips the whole body over the feet; a pose rotation (neck stretch)
                 // turns only the upper body about the lower torso, as in neck_stretch_frames.svg.
-                rotate(leanDeg, spec.pivot)
+                rotate(leanDeg + motion.rubDeg + motion.swayDeg, spec.pivot)
                 // Skipped at 0: an identity rotate about another pivot still shifts anti-aliasing.
                 if (poseRotation != 0f) rotate(poseRotation, spec.torsoPivot)
                 translate(0f, poseLift - motion.bobAmplitude * breath)
-                scale(poseScaleX, poseScaleY * (1f + motion.breathAmplitude * breath), spec.pivot)
+                scale(poseScaleX, poseScaleY * (1f + motion.breathAmplitude * breath + motion.momentStretch), spec.pivot)
             }) {
                 drawBody(geometry, spec, mood, pose, energy, fillTop, motion, still, accessories)
             }
@@ -136,18 +141,25 @@ private fun DrawScope.drawBody(
     // Leaves grow behind the head (Sprig): drawn first, so the body covers their stems.
     val leaves = spec.leaves
     if (leaves != null) drawLeaves(geometry, leaves, energy)
-    val armPose = pose?.arms ?: mood.arms
+    // A celebration's wave and a greeting's stretch set the arms; a pose's own arms win.
+    val armPose = pose?.arms ?: motion.waveArms ?: if (motion.greetArmsUp) ArmPose.Up else mood.arms
     val arms = geometry.arms[armPose.ordinal]
     // Rolled-back arms sit behind the body in the darker edge colour (more_stretch_frames.svg).
     val armColor = if (armPose == ArmPose.RollBack) spec.bodyEdgeColor else partColor(spec, spec.armsColoredAbove, fillTop)
     val armsInFront = pose?.armsInFront == true
-    if (!armsInFront) drawPath(arms, armColor)
+    // A back rub moves the arms with the wiggle (0 otherwise).
+    val armsDx = motion.armsDx
+    val armsDy = motion.armsDy
+    if (!armsInFront) translate(armsDx, armsDy) { drawPath(arms, armColor) }
+    // An ear twitch draws the pet with that ear flicked.
+    val twitch = motion.earTwitch && pose == null
+    val silhouette = if (twitch) geometry.silhouetteTwitch ?: geometry.silhouette else geometry.silhouette
 
     // Energy fill: grey silhouette, body colour from fillTop down, darker edge line at fillTop.
     // The fill rects are drawn SrcAtop inside a layer holding only the silhouette, instead of
     // clipping: a rotated clip is not anti-aliased, which made the fill line jagged when leaning.
     drawIntoCanvas { canvas -> canvas.saveLayer(geometry.viewBox, geometry.layerPaint) }
-    drawPath(geometry.silhouette, spec.drainedColor)
+    drawPath(silhouette, spec.drainedColor)
     drawRect(
         color = spec.bodyColor,
         topLeft = Offset(0f, fillTop),
@@ -179,30 +191,47 @@ private fun DrawScope.drawBody(
     drawAccessories(spec, accessories, AccessorySlot.NECK)
     if (energy < 1f && accessories.any { it.slot == AccessorySlot.NECK }) drawFillEdgeOverNeck(geometry, spec, fillTop)
     // Hands on the lap (sit pose) are drawn over the body.
-    if (armsInFront) drawPath(arms, armColor)
+    if (armsInFront) translate(armsDx, armsDy) { drawPath(arms, armColor) }
 
-    drawPath(geometry.earsInner, spec.earInnerColor)
+    drawPath(if (twitch) geometry.earsInnerTwitch ?: geometry.earsInner else geometry.earsInner, spec.earInnerColor)
 
-    val eyeLine = geometry.eyeLines[(pose?.eyes ?: mood.eyes).ordinal]
-    if (eyeLine == null) {
-        scale(1f, 1f - 0.9f * motion.blink, Offset(spec.pivot.x, spec.eyeLeft.y)) {
-            drawPath(geometry.eyeDots, spec.featureColor)
+    // Idle actions change the eyes: closed through a yawn, squeezed through a back rub. A pose's own eyes win.
+    val eyes = pose?.eyes ?: when {
+        motion.yawn > YAWN_EYES_CLOSED -> EyeShape.Closed
+        motion.squeeze -> EyeShape.Squeeze
+        else -> mood.eyes
+    }
+    val eyeLine = geometry.eyeLines[eyes.ordinal]
+    // Looking aside or at something on screen moves only the eyes.
+    translate(motion.eyeDx, motion.eyeDy) {
+        if (eyeLine == null) {
+            scale(1f, 1f - 0.9f * motion.blink, Offset(spec.pivot.x, spec.eyeLeft.y)) {
+                drawPath(geometry.eyeDots, spec.featureColor)
+            }
+        } else {
+            drawPath(eyeLine, spec.featureColor, style = geometry.eyeStroke)
         }
-    } else {
-        drawPath(eyeLine, spec.featureColor, style = geometry.eyeStroke)
     }
 
     drawPath(geometry.cheeks, spec.cheekColor)
     // Glasses go under the mouth: Pip's beak sits right below the bridge and must show whole.
     drawAccessories(spec, accessories, AccessorySlot.FACE)
 
-    val mouth = geometry.mouths[mood.mouth.ordinal]
+    val yawning = motion.yawn > 0f && pose == null
     val beak = spec.beak
-    if (beak != null) {
-        drawPath(mouth, beak.color) // a beak is filled only, as in pip_<mood>.svg
+    if (yawning && beak == null) {
+        // The yawn's O grows from nothing to its full size and back.
+        scale(motion.yawn, motion.yawn, geometry.yawnMouthCentre) { drawPath(geometry.yawnMouth, spec.featureColor) }
     } else {
-        if (mood.mouth.filled) drawPath(mouth, spec.featureColor)
-        drawPath(mouth, spec.featureColor, style = geometry.mouthStroke)
+        // A yawning beak opens wide while the yawn is at its widest.
+        val shape = if (yawning && motion.yawn > YAWN_EYES_CLOSED) MouthShape.Open else mood.mouth
+        val mouth = geometry.mouths[shape.ordinal]
+        if (beak != null) {
+            drawPath(mouth, beak.color) // a beak is filled only, as in pip_<mood>.svg
+        } else {
+            if (shape.filled) drawPath(mouth, spec.featureColor)
+            drawPath(mouth, spec.featureColor, style = geometry.mouthStroke)
+        }
     }
     drawAccessories(spec, accessories, AccessorySlot.HEAD)
 

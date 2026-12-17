@@ -5,6 +5,10 @@ import com.kartikkhandelwal.wigglebun.feedback.FeelEvent
 import com.kartikkhandelwal.wigglebun.feedback.ConsumeFeel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -48,6 +52,10 @@ data object WorkHoursRoute
 
 @Serializable
 data object IntervalRoute
+
+/** Can the pet nudge you? Only on Android 13+ while notifications aren't allowed ([needsNotificationStep]). */
+@Serializable
+data object NotifyRoute
 
 @Serializable
 data object FirstStretchRoute
@@ -208,9 +216,13 @@ fun OnboardingFlow(
     paywallContent: @Composable (petName: String, onClose: () -> Unit, onEntitled: () -> Unit) -> Unit = { name, onClose, onEntitled ->
         PaywallScreenRoute(petName = name, onClose = onClose, onEntitled = onEntitled)
     },
+    /** Asked as Interval moves on, so a permission granted meanwhile (e.g. in Settings) skips the step. */
+    notificationStepNeeded: () -> Boolean = LocalContext.current.let { context -> { context.shouldShowNotificationStep() } },
 ) {
     val defaultName = stringResource(PetSpecs.Bun.defaultName)
     val petName = cleanPetName(nameDraft) ?: defaultName
+    // The reminders step is offered once per onboarding: answered or "Not now", it isn't shown again.
+    var notifyOffered by rememberSaveable { mutableStateOf(false) }
     NavHost(navController = navController, startDestination = WakeUpRoute, enterTransition = navFadeIn, exitTransition = navFadeOut) {
         composable<WakeUpRoute> {
             val next = dropUnlessResumed { navController.navigate(NamePetRoute) { launchSingleTop = true } }
@@ -243,7 +255,10 @@ fun OnboardingFlow(
             )
         }
         composable<IntervalRoute> {
-            val next = dropUnlessResumed { navController.navigate(FirstStretchRoute) { launchSingleTop = true } }
+            val next = dropUnlessResumed {
+                val notify = !notifyOffered && notificationStepNeeded()
+                navController.navigate(if (notify) NotifyRoute else FirstStretchRoute) { launchSingleTop = true }
+            }
             val back = dropUnlessResumed { navController.popBackStack() }
             IntervalScreenRoute(
                 minutes = intervalMinutes,
@@ -257,9 +272,25 @@ fun OnboardingFlow(
                 onSkip = next,
             )
         }
+        composable<NotifyRoute> {
+            // Asked once: the step leaves the back stack, so Back from the stretch offer goes to
+            // Interval, and Interval then goes straight to the stretch. Not dropUnlessResumed: the
+            // permission's answer arrives before the screen is resumed again.
+            val done = {
+                notifyOffered = true
+                navController.navigate(FirstStretchRoute) {
+                    popUpTo(NotifyRoute) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+            val notNow = dropUnlessResumed { done() }
+            val back = dropUnlessResumed { navController.popBackStack() }
+            NotifyScreenRoute(petName = petName, onBack = back, onDone = notNow, onPermissionAnswered = done)
+        }
         composable<FirstStretchRoute> {
             val start = dropUnlessResumed { navController.navigate(BreakSessionRoute(FirstBreak.name, startDrained = true)) { launchSingleTop = true } }
-            FirstStretchScreen(petName = petName, onStart = start, onSkip = { navController.openPaywall() })
+            val back = dropUnlessResumed { navController.popBackStack() }
+            FirstStretchScreen(petName = petName, onStart = start, onSkip = { navController.openPaywall() }, onBack = back)
         }
         composable<BreakSessionRoute> {
             sessionContent({ navController.popBackStack() }, { navController.openPaywall() })
