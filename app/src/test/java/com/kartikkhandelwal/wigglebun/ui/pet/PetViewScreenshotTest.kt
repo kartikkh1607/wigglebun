@@ -66,6 +66,22 @@ class PetViewScreenshotTest {
         composeRule.onRoot().captureRoboImage("pet_all_poses.png")
     }
 
+    /** Celebrations (A7): double hop, spin, wave, big hop. */
+    @Test fun celebrationsBun() = captureCelebrations(PetSpecs.Bun, "bun")
+
+    @Test fun celebrationsPip() = captureCelebrations(PetSpecs.Pip, "pip")
+
+    @Test fun celebrationsToast() = captureCelebrations(PetSpecs.Toast, "toast")
+
+    @Test fun celebrationsNimbus() = captureCelebrations(PetSpecs.Nimbus, "nimbus")
+
+    private fun captureCelebrations(spec: PetSpec, name: String) {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) { PetCelebrationsPreview(spec) }
+        }
+        composeRule.onRoot().captureRoboImage("pet_celebrations_$name.png")
+    }
+
     /** Mood moments (A6): a greeting's stretch, its yawn, a sigh. */
     @Test fun moodMomentsBun() = captureMoments(PetSpecs.Bun, "bun")
 
@@ -133,14 +149,18 @@ class PetViewScreenshotTest {
     fun celebrateAnimatedFrame() {
         var mood by mutableStateOf(Mood.HAPPY)
         composeRule.mainClock.autoAdvance = false
+        // The double hop every time, so the frame doesn't depend on which jump came up (A7).
+        val picker = CelebrationPicker(kinds = listOf(Celebration.DoubleHop))
         composeRule.setContent {
-            WigglebunTheme {
-                PetView(
-                    energy = 1f,
-                    mood = mood,
-                    animated = true,
-                    modifier = Modifier.testTag("pet").background(Cream).size(200.dp, 210.dp),
-                )
+            CompositionLocalProvider(LocalCelebrationPicker provides picker) {
+                WigglebunTheme {
+                    PetView(
+                        energy = 1f,
+                        mood = mood,
+                        animated = true,
+                        modifier = Modifier.testTag("pet").background(Cream).size(200.dp, 210.dp),
+                    )
+                }
             }
         }
         composeRule.mainClock.advanceTimeBy(500)

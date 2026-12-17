@@ -113,7 +113,8 @@ fun PetView(
 
     val geometry = rememberPetGeometry(spec)
 
-    val motion = remember { PetMotion() }
+    val celebrations = LocalCelebrationPicker.current
+    val motion = remember(celebrations) { PetMotion(celebrations = celebrations) }
     val currentMood by rememberUpdatedState(mood)
     val currentPosed by rememberUpdatedState(pose != null)
     val currentActions by rememberUpdatedState(spec.idleActions)
@@ -271,6 +272,35 @@ internal fun PetMoodMomentsPreview(spec: PetSpec = PetSpecs.Bun) {
                 val tired = Mood.TIRED.spec()
                 Canvas(Modifier.size(120.dp, 126.dp)) {
                     drawPet(geometry, spec, tired, Mood.TIRED.previewEnergy(), tired.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
+                }
+            }
+        }
+    }
+}
+
+/** The celebrations (A7), each at its most telling moment: double hop, spin (a quarter of the way round), wave (arm out), big hop. */
+@Preview(name = "Celebrations", widthDp = 420)
+@Composable
+internal fun PetCelebrationsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames = listOf(
+        Celebration.DoubleHop to 0.3f,
+        Celebration.Spin to 0.44f,
+        Celebration.Wave to 0.25f,
+        Celebration.BigHop to 0.55f,
+    )
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { (kind, sec) ->
+                val geometry = rememberPetGeometry(spec)
+                val motion = remember(kind, sec) { PetMotion().apply { showCelebrationFrame(kind, sec) } }
+                val celebrate = Mood.CELEBRATE.spec()
+                Canvas(Modifier.size(120.dp, 126.dp)) {
+                    drawPet(geometry, spec, celebrate, 1f, celebrate.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
                 }
             }
         }
