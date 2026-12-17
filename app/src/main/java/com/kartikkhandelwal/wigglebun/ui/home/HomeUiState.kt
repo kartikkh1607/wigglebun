@@ -76,6 +76,8 @@ data class HomeUiState(
      */
     val lastShift: Boolean = false,
     val streakGoal: StreakGoalUi? = null,
+    /** What the room's window shows (and whether the lamp is on), by the phone's clock. */
+    val timeOfDay: TimeOfDay = TimeOfDay.Afternoon,
 ) {
     val doneCount: Int get() = breaks.count { it.doneToday }
     val totalCount: Int get() = breaks.size
@@ -144,6 +146,7 @@ fun toHomeUiState(
             FocusUi(it, doneToday = it in done, canSnooze = reminderDue && status.snoozesLeft > 0)
         },
         lastShift = settings.schedule.crossesMidnight && !status.isWorkTime,
+        timeOfDay = TimeOfDay.of(status.now.atZone(zone).toLocalTime()),
         streakGoal = streak?.takeIf { it.todayIsWorkDay }?.let {
             StreakGoalUi(done = it.todayDone.coerceAtMost(it.goal), goal = it.goal, days = it.days)
         },

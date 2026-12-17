@@ -4,8 +4,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 /**
- * The room behind the pet on Home (design/ui_v2/Main.dc.html). Day for now; the onboarding
- * sunrise and the locked Home's dusk are other palettes of the same room.
+ * The room behind the pet on Home (design/ui_v2/Main.dc.html). Home follows the time of day
+ * ([Morning], [Day] in the afternoon, [Evening], [Night] with the lamp on); the locked Home's
+ * [Dusk] is another palette of the same room.
  */
 @Immutable
 data class RoomPalette(
@@ -52,6 +53,12 @@ data class RoomPalette(
     val plantPotRim: Color,
     /** A crescent in the window; null by day. */
     val moon: Color? = null,
+    /** A low sun behind the hills (morning and evening); null otherwise. */
+    val sun: WindowSun? = null,
+    /** Small stars in the night window; null otherwise. */
+    val stars: Color? = null,
+    /** The wall lamp over the desk, drawn only when it is on (at night). */
+    val lamp: LampColors? = null,
 ) {
     companion object {
         val Day = RoomPalette(
@@ -98,6 +105,48 @@ data class RoomPalette(
             plantPotRim = Color(0xFFCC7350),
         )
 
+        /** Home before 11:00: a peach sunrise sky with the sun coming up behind the hills. */
+        val Morning = Day.copy(
+            sky = Color(0xFFFFE0C2),
+            cloud = Color(0xFFFFF6EC),
+            sun = WindowSun(Sun, x = 292f, y = 158f),
+        )
+
+        /** Home from 17:00: an orange sky, the sun going down, the hills and tree a little darker. */
+        val Evening = Day.copy(
+            sky = Color(0xFFF8B88E),
+            cloud = Color(0xFFFCDCC4),
+            hillNear = Color(0xFF94C39C),
+            hillFar = Color(0xFF7CB08C),
+            treeTop = Color(0xFF5E9E73),
+            sun = WindowSun(Color(0xFFF07B4F), x = 344f, y = 164f),
+        )
+
+        /**
+         * Home from 20:00 until 05:00: a night window with the moon and stars, the laptop screen
+         * dimmed, and the wall lamp over the desk switched on. The walls stay as by day, so the
+         * room still meets Home's floor and pills.
+         */
+        val Night = Day.copy(
+            sky = Color(0xFF3F4B82),
+            cloud = Color(0xFF3F4B82),
+            hillNear = Color(0xFF52619A),
+            hillFar = Color(0xFF48578D),
+            treeTrunk = Color(0xFF3E4C7E),
+            treeTop = Color(0xFF3E4C7E),
+            laptopScreen = Color(0xFFC9D3E6),
+            glare = Color.Transparent,
+            moon = Color(0xFFFFF3C9),
+            stars = Color(0xFFFFF3C9),
+            lamp = LampColors(
+                shade = Sun,
+                shadeEdge = SunEdge,
+                bracket = Color(0xFFB9A58A),
+                bulb = Color(0xFFFFF3C9),
+                glow = Color(0xFFFFE7A8).copy(alpha = 0.35f),
+            ),
+        )
+
         /**
          * The same room at dusk, for the locked Home (design/ui_v2/Locked.dc.html): muted walls,
          * a night window with a moon, the laptop closed for the day.
@@ -139,3 +188,17 @@ data class RoomPalette(
         )
     }
 }
+
+/** The wall lamp's colours: shade, its darker rim, the bracket, the bulb and the warm glow around it. */
+@Immutable
+data class LampColors(
+    val shade: Color,
+    val shadeEdge: Color,
+    val bracket: Color,
+    val bulb: Color,
+    val glow: Color,
+)
+
+/** The sun in the window, in artboard units: low on the left in the morning, on the right in the evening. */
+@Immutable
+data class WindowSun(val color: Color, val x: Float, val y: Float)
