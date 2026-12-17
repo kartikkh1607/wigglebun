@@ -73,6 +73,10 @@ class PaywallScreenTest {
     fun theTitleHasThePersonalLine() {
         show(PaywallPreviewStates.yearly)
         composeRule.onNodeWithText("Bun will nudge you every 45 min, Mon to Fri, ", substring = true).assertExists()
+    }
+
+    @Test
+    fun thePersonalLineFollowsTheUsersOwnSettings() {
         show(PaywallPreviewStates.custom)
         composeRule.onNodeWithText("Bun will nudge you every 30 min, Mon, Wed and Fri, ", substring = true).assertExists()
     }

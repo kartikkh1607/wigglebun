@@ -19,7 +19,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.withTimeout
+import android.os.Looper
+import org.robolectric.Shadows.shadowOf
 import java.time.DayOfWeek
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -57,6 +58,19 @@ class PaywallViewModelTest {
     /** The next feel event, or null when none was sent. */
     private fun feel(): FeelEvent? = runBlocking { withTimeoutOrNull(50) { viewModel.feel.first() } }
 
+    /**
+     * The settings arrive from DataStore's own thread and are applied on the main looper, which
+     * Robolectric runs only when asked: let it run until [done] holds (or give up after ~5 s).
+     */
+    private fun awaitNudge(done: (NudgePlan?) -> Boolean): NudgePlan? {
+        repeat(500) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (done(state.nudge)) return state.nudge
+            Thread.sleep(10)
+        }
+        return state.nudge
+    }
+
     @After
     fun tearDown() {
         viewModel.viewModelScope.cancel()
@@ -67,8 +81,7 @@ class PaywallViewModelTest {
     @Test
     fun theLineUsesTheDefaultsWhenNothingWasSaved() {
         start()
-        val nudge = runBlocking { withTimeout(5_000) { viewModel.state.first { it.nudge != null }.nudge } }
-        assertEquals(NudgePlan(45, WorkSchedule.Default), nudge)
+        assertEquals(NudgePlan(45, WorkSchedule.Default), awaitNudge { it != null })
     }
 
     /** What onboarding saved is what the line says, and it follows a later change. */
@@ -81,10 +94,10 @@ class PaywallViewModelTest {
         }
         start()
         val expected = NudgePlan(30, nights)
-        assertEquals(expected, runBlocking { withTimeout(5_000) { viewModel.state.first { it.nudge == expected }.nudge } })
+        assertEquals(expected, awaitNudge { it == expected })
 
         runBlocking { settings.setInterval(60) }
-        assertEquals(60, runBlocking { withTimeout(5_000) { viewModel.state.first { it.nudge?.intervalMinutes == 60 }.nudge?.intervalMinutes } })
+        assertEquals(60, awaitNudge { it?.intervalMinutes == 60 }?.intervalMinutes)
     }
 
     @Test
