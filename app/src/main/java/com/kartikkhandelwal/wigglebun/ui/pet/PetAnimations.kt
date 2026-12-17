@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import kotlin.math.abs
 import kotlin.math.cos
@@ -43,12 +44,16 @@ enum class Celebration { DoubleHop, Spin, Wave, BigHop }
  * Picks the next [Celebration] at random, never the one picked last time. [Shared] remembers the
  * last pick for the whole app, so two breaks in a row look different even on different screens.
  */
-class CelebrationPicker(private val random: Random = Random) {
+class CelebrationPicker(
+    private val random: Random = Random,
+    /** Only these kinds; a test pins one so its frames don't depend on chance. */
+    private val kinds: List<Celebration> = Celebration.entries,
+) {
     var last: Celebration? = null
         private set
 
     fun next(): Celebration {
-        val choices = Celebration.entries.filter { it != last }
+        val choices = kinds.filter { it != last }.ifEmpty { kinds }
         return choices[random.nextInt(choices.size)].also { last = it }
     }
 
@@ -56,6 +61,12 @@ class CelebrationPicker(private val random: Random = Random) {
         val Shared = CelebrationPicker()
     }
 }
+
+/**
+ * The picker every [PetView] celebrates with: [CelebrationPicker.Shared] in the app. A screenshot
+ * test of a live celebration provides one that always picks the same kind.
+ */
+val LocalCelebrationPicker = staticCompositionLocalOf { CelebrationPicker.Shared }
 
 /** Idle actions (A4): one every [IDLE_MIN_GAP_SEC]–[IDLE_MAX_GAP_SEC] seconds, counted from the last one's start. */
 private const val IDLE_MIN_GAP_SEC = 15f

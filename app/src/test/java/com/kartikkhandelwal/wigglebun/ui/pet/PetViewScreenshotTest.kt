@@ -149,14 +149,18 @@ class PetViewScreenshotTest {
     fun celebrateAnimatedFrame() {
         var mood by mutableStateOf(Mood.HAPPY)
         composeRule.mainClock.autoAdvance = false
+        // The double hop every time, so the frame doesn't depend on which jump came up (A7).
+        val picker = CelebrationPicker(kinds = listOf(Celebration.DoubleHop))
         composeRule.setContent {
-            WigglebunTheme {
-                PetView(
-                    energy = 1f,
-                    mood = mood,
-                    animated = true,
-                    modifier = Modifier.testTag("pet").background(Cream).size(200.dp, 210.dp),
-                )
+            CompositionLocalProvider(LocalCelebrationPicker provides picker) {
+                WigglebunTheme {
+                    PetView(
+                        energy = 1f,
+                        mood = mood,
+                        animated = true,
+                        modifier = Modifier.testTag("pet").background(Cream).size(200.dp, 210.dp),
+                    )
+                }
             }
         }
         composeRule.mainClock.advanceTimeBy(500)

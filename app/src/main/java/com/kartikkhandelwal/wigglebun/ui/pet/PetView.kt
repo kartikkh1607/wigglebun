@@ -111,7 +111,8 @@ fun PetView(
 
     val geometry = rememberPetGeometry(spec)
 
-    val motion = remember { PetMotion() }
+    val celebrations = LocalCelebrationPicker.current
+    val motion = remember(celebrations) { PetMotion(celebrations = celebrations) }
     val currentMood by rememberUpdatedState(mood)
     val currentPosed by rememberUpdatedState(pose != null)
     val currentActions by rememberUpdatedState(spec.idleActions)
