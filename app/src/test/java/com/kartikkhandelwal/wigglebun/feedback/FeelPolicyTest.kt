@@ -72,12 +72,14 @@ class FeelPolicyTest {
 
     @Test fun `no sparks sound when no sparks were granted`() {
         val cues = policy().celebrationCues(breakKey = 1L, sparksGranted = 0)
-        assertEquals(listOf(FeelSound.Celebrate), cues.map { it.sound })
+        assertEquals(1, cues.size)
+        assertTrue(cues.single().sound in FeelPolicy.CELEBRATIONS)
     }
 
     @Test fun `sparks follow the celebration by 400 ms when sparks were granted`() {
         val cues = policy().celebrationCues(breakKey = 1L, sparksGranted = 5)
-        assertEquals(listOf(FeelSound.Celebrate, FeelSound.Sparks), cues.map { it.sound })
+        assertTrue(cues[0].sound in FeelPolicy.CELEBRATIONS)
+        assertEquals(FeelSound.Sparks, cues[1].sound)
         assertEquals(0L, cues[0].delayMillis)
         assertEquals(400L, cues[1].delayMillis)
     }
@@ -101,5 +103,19 @@ class FeelPolicyTest {
         assertEquals(FeelSound.BunChirpLow, FeelPolicy.bunChirp(Mood.TIRED))
         assertEquals(FeelSound.BunChirpLow, FeelPolicy.bunChirp(Mood.STIFF))
         assertTrue(FeelSound.BunChirpLow.volume < FeelSound.BunChirpBright.volume)
+    }
+
+    @Test fun `the celebration sound is never the same twice in a row and all three take turns`() {
+        val p = FeelPolicy({ true }, { true }, { true }, { true }, { now }, random = kotlin.random.Random(4))
+        val sounds = (1..300).map { p.celebrationCues(breakKey = it, sparksGranted = 0).single().sound }
+        sounds.zipWithNext().forEach { (a, b) -> assertTrue("$a twice", a != b) }
+        assertEquals(FeelPolicy.CELEBRATIONS.toSet(), sounds.toSet())
+    }
+
+    @Test fun `a pet's voice changes the rate within SoundPool's range`() {
+        assertEquals(1f, FeelPolicy.rate(FeelSound.BunChirpMid, 1f))
+        assertEquals(1.3f, FeelPolicy.rate(FeelSound.BunChirpMid, 1.3f), 0.0001f)
+        assertEquals(FeelPolicy.MAX_RATE, FeelPolicy.rate(FeelSound.BunChirpMid, 5f))
+        assertEquals(FeelPolicy.MIN_RATE, FeelPolicy.rate(FeelSound.BunChirpMid, 0.1f))
     }
 }

@@ -3,6 +3,7 @@
 | File (`app/src/main/res/raw`) | Source | Licence |
 |---|---|---|
 | `bun_chirp_1..3.ogg`, `celebrate.ogg`, `sparks.ogg` | Synthesised by `generate_sounds.py` (style A) | Own work, ours to ship |
+| `celebrate_2.ogg`, `celebrate_3.ogg`, `sigh.ogg` | Synthesised by `generate_sounds.py` (`celebrate_variant`, `sigh`) | Own work, ours to ship |
 | `tap_soft.ogg`, `toggle.ogg`, `break_start.ogg`, `success.ogg` | **Placeholders** synthesised by `generate_sounds.py` | Own work, ours to ship |
 
 Planned: replace the four placeholders with Kenney "Interface Sounds" (CC0, <https://kenney.nl/assets/interface-sounds>)

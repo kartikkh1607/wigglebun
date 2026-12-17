@@ -83,24 +83,28 @@ class FeelPlayer @Inject constructor(
         FeelSound.entries.forEach { soundIds[it] = soundPool.load(context, it.rawRes(), 1) }
     }
 
-    /** Plays [sound] (after [delayMillis]) if the policy allows it; never throws. */
-    fun play(sound: FeelSound, delayMillis: Long = 0) {
+    /**
+     * Plays [sound] (after [delayMillis]) if the policy allows it; never throws. [voice] is the
+     * pet's voice: the sound plays that much faster (higher) or slower (lower).
+     */
+    fun play(sound: FeelSound, delayMillis: Long = 0, voice: Float = 1f) {
+        val rate = FeelPolicy.rate(sound, voice)
         if (delayMillis > 0) {
             scope.launch {
                 delay(delayMillis)
                 // Checked again after the delay: the app may have gone to the background meanwhile.
-                playNow(sound)
+                playNow(sound, rate)
             }
         } else {
-            playNow(sound)
+            playNow(sound, rate)
         }
     }
 
-    private fun playNow(sound: FeelSound) {
+    private fun playNow(sound: FeelSound, rate: Float) {
         if (!policy.maySound()) return
         val id = soundIds[sound] ?: return
         if (!synchronized(loaded) { id in loaded }) return
-        runCatching { pool?.play(id, sound.volume, sound.volume, 1, 0, sound.rate) }
+        runCatching { pool?.play(id, sound.volume, sound.volume, 1, 0, rate) }
     }
 
     /** The celebration's sounds, once per logged break. */
@@ -108,11 +112,11 @@ class FeelPlayer @Inject constructor(
         policy.celebrationCues(breakKey, sparksGranted).forEach { play(it.sound, it.delayMillis) }
     }
 
-    /** A Bun tap reaction; false (and nothing played) while the 800 ms cooldown runs. */
-    fun tryBunTap(haptic: HapticFeedback, mood: Mood): Boolean {
+    /** A pet tap reaction, chirping in the pet's [voice]; false (and nothing played) while the 800 ms cooldown runs. */
+    fun tryBunTap(haptic: HapticFeedback, mood: Mood, voice: Float = 1f): Boolean {
         if (!policy.tryBunTap()) return false
         vibrate(haptic, Buzz.Tick)
-        play(FeelPolicy.bunChirp(mood))
+        play(FeelPolicy.bunChirp(mood), voice = voice)
         return true
     }
 
@@ -160,9 +164,11 @@ class FeelPlayer @Inject constructor(
         FeelSound.BunChirpLow -> R.raw.bun_chirp_3
         FeelSound.BreakStart -> R.raw.break_start
         FeelSound.Celebrate -> R.raw.celebrate
+        FeelSound.Celebrate2 -> R.raw.celebrate_2
+        FeelSound.Celebrate3 -> R.raw.celebrate_3
         FeelSound.Sparks -> R.raw.sparks
         FeelSound.Success -> R.raw.success
-        FeelSound.Sigh -> R.raw.bun_chirp_3
+        FeelSound.Sigh -> R.raw.sigh
     }
 
     private companion object {
@@ -222,8 +228,9 @@ class Feel internal constructor(private val player: FeelPlayer?, private val hap
         haptic?.let { p.vibrate(it, Buzz.Reject) }
     }
 
-    fun play(sound: FeelSound) {
-        player?.play(sound)
+    /** [sound] alone, in a pet's [voice] (1 = as recorded). */
+    fun play(sound: FeelSound, voice: Float = 1f) {
+        player?.play(sound, voice = voice)
     }
 
     /** Break celebration: sounds once per [breakKey]; the sparks sound only if [sparksGranted] > 0. */
@@ -231,11 +238,11 @@ class Feel internal constructor(private val player: FeelPlayer?, private val hap
         player?.celebrate(breakKey, sparksGranted)
     }
 
-    /** Bun was tapped. Returns false inside the cooldown, so the caller skips its squash too. */
-    fun bunTap(mood: Mood): Boolean {
+    /** The pet was tapped; it chirps in its [voice]. Returns false inside the cooldown, so the caller skips its squash too. */
+    fun bunTap(mood: Mood, voice: Float = 1f): Boolean {
         val p = player ?: return true
         val h = haptic ?: return true
-        return p.tryBunTap(h, mood)
+        return p.tryBunTap(h, mood, voice)
     }
 
     companion object {

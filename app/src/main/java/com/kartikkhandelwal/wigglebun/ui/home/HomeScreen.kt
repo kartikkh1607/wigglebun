@@ -210,7 +210,7 @@ class HomeViewModel @Inject constructor(
                 // Only while Home is on screen; a change seen while away is the greeting's business.
                 if (shown && PetMomentRules.sighs(previous, st.mood)) {
                     _moments.trySend(PetMoment.Sigh)
-                    feelEvents.send(FeelEvent.Sighed)
+                    feelEvents.send(FeelEvent.Sighed(voice = state.value?.pet?.spec?.voice ?: 1f))
                 }
                 previous = st.mood
             }

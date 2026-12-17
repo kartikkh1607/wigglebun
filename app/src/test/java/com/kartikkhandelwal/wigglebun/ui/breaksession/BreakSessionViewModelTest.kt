@@ -88,9 +88,11 @@ class BreakSessionViewModelTest {
         events
     }
 
+    /** The cues' sounds, with whichever celebration sound came up named [FeelSound.Celebrate]. */
     private fun sparksSounds(event: FeelEvent.Celebrated) =
         FeelPolicy({ true }, { true }, { true }, { true }, { 0L })
-            .celebrationCues(event.breakKey, event.sparksGranted).map { it.sound }
+            .celebrationCues(event.breakKey, event.sparksGranted)
+            .map { if (it.sound in FeelPolicy.CELEBRATIONS) FeelSound.Celebrate else it.sound }
 
     @Test
     fun completingABreakCelebratesOnceAndSparksOnlyWhenPaid() {
