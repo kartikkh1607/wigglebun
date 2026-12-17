@@ -221,8 +221,9 @@ class Feel internal constructor(private val player: FeelPlayer?, private val hap
         haptic?.let { p.vibrate(it, Buzz.Reject) }
     }
 
-    fun play(sound: FeelSound) {
-        player?.play(sound)
+    /** [sound] alone, [delayMillis] from now (the policy is checked again when it plays). */
+    fun play(sound: FeelSound, delayMillis: Long = 0L) {
+        player?.play(sound, delayMillis)
     }
 
     /** Break celebration: sounds once per [breakKey]; the sparks sound only if [sparksGranted] > 0. */

@@ -517,6 +517,8 @@ object Dimens {
         val SheetGap = 8.dp
         val SheetPetSize = 168.dp
         val SheetSmallPetSize = 120.dp
+        /** The adoption reveal preview: three frames per pet side by side. */
+        val RevealPreviewPetSize = 100.dp
         val SheetButtonTop = 12.dp
         val SheetButtonIcon = 20.dp
         val SheetButtonIconGap = 6.dp
