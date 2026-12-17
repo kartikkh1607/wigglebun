@@ -11,9 +11,9 @@ class PetVoiceTest {
 
     @Test
     fun everyPetHasItsOwnVoiceInsideSoundPoolsRange() {
-        val voices = PetId.entries.map { it.spec.voice }
+        val voices = PetId.entries.map { PetSpecs.of(it).voice }
         voices.forEach { assertTrue("$it", it in FeelPolicy.MIN_RATE..FeelPolicy.MAX_RATE) }
         assertEquals(voices.size, voices.toSet().size)
-        assertEquals(1f, PetId.Starter.spec.voice)
+        assertEquals(1f, PetSpecs.of(PetId.Starter).voice)
     }
 }
