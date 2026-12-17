@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.kartikkhandelwal.wigglebun.R
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButton
+import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButtonStyle
 import com.kartikkhandelwal.wigglebun.ui.components.SheetPanel
 import com.kartikkhandelwal.wigglebun.ui.components.StepDots
 import com.kartikkhandelwal.wigglebun.ui.theme.Card
@@ -57,7 +58,8 @@ private val P = Dimens.OnboardingPanel
  * scene leaves room for. Above [Dimens.OnboardingPanel.LargeFontScale] Continue moves into the
  * panel, where it no longer takes a share of the screen.
  *
- * [error], if any, shows right above Continue.
+ * [error], if any, shows right above Continue. [continueText] relabels Continue, and
+ * [secondaryText] adds a second, quieter button under it (the reminders step's "Not now").
  */
 @Composable
 internal fun OnboardingPanelScreen(
@@ -71,6 +73,9 @@ internal fun OnboardingPanelScreen(
     modifier: Modifier = Modifier,
     continueEnabled: Boolean = true,
     error: String? = null,
+    continueText: String = stringResource(R.string.onboarding_continue),
+    secondaryText: String? = null,
+    onSecondary: () -> Unit = {},
     scene: @Composable (scale: Float) -> Unit,
     answer: @Composable ColumnScope.() -> Unit,
 ) {
@@ -89,12 +94,25 @@ internal fun OnboardingPanelScreen(
     }
     val button: @Composable () -> Unit = {
         ChunkyButton(
-            text = stringResource(R.string.onboarding_continue),
+            text = continueText,
             onClick = onContinue,
             sound = FeelSound.TapSoft,
             enabled = continueEnabled,
+            // A longer label than "Continue" wraps at a big font instead of being cut off.
+            wrap = secondaryText != null,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+    val secondary: @Composable () -> Unit = {
+        if (secondaryText != null) {
+            ChunkyButton(
+                text = secondaryText,
+                onClick = onSecondary,
+                style = ChunkyButtonStyle.Secondary,
+                wrap = true,
+                modifier = Modifier.fillMaxWidth().padding(top = P.CtaSecondaryGap),
+            )
+        }
     }
     OnSurface(Surfaces.HomeWall) {
         Box(modifier.fillMaxSize().background(Card)) {
@@ -125,6 +143,7 @@ internal fun OnboardingPanelScreen(
                                 Column(Modifier.padding(bottom = P.CtaBottom)) {
                                     errorText()
                                     Box(Modifier.padding(top = P.CtaTop)) { button() }
+                                    secondary()
                                 }
                             }
                         }
@@ -141,6 +160,7 @@ internal fun OnboardingPanelScreen(
                     ) {
                         errorText()
                         button()
+                        secondary()
                     }
                 }
             }

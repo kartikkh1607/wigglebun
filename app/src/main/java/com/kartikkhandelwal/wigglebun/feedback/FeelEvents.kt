@@ -2,6 +2,7 @@ package com.kartikkhandelwal.wigglebun.feedback
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.kartikkhandelwal.wigglebun.ui.motion.animationsEnabled
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -15,11 +16,23 @@ sealed interface FeelEvent {
     /** A break was logged and paid; the celebration is on screen. [breakKey] is one per logged break. */
     data class Celebrated(val breakKey: Any, val sparksGranted: Int) : FeelEvent
 
-    /** A pet was adopted or an accessory bought: the confirm tick and the `success` sound. */
+    /** An accessory was bought or a purchase went through: the confirm tick and the `success` sound. */
     data object Success : FeelEvent
+
+    /**
+     * A pet was adopted: the confirm tick now, and the `success` jingle once its colour has filled
+     * in, [jingleAfterMillis] later (at once with "Remove animations", when there is no fill).
+     */
+    data class Adopted(val jingleAfterMillis: Long) : FeelEvent
 
     /** A session just started. */
     data object BreakStarted : FeelEvent
+
+    /**
+     * A break session moved on to its next step (its time ran out, or Next): a soft pop and a light
+     * tick. Never per second: only when the step really changes. [stepIndex] is the new step.
+     */
+    data class StepChanged(val stepIndex: Int) : FeelEvent
 
     /** An action was blocked (e.g. work hours that start and end together). */
     data object Rejected : FeelEvent
@@ -38,6 +51,7 @@ class FeelEvents {
 @Composable
 fun ConsumeFeel(events: Flow<FeelEvent>) {
     val feel = LocalFeel.current
+    val animate = animationsEnabled()
     LaunchedEffect(events, feel) {
         events.collect { event ->
             when (event) {
@@ -46,7 +60,12 @@ fun ConsumeFeel(events: Flow<FeelEvent>) {
                     feel.celebrate(event.breakKey, event.sparksGranted)
                 }
                 FeelEvent.Success -> feel.confirm(FeelSound.Success)
+                is FeelEvent.Adopted -> {
+                    feel.confirm()
+                    feel.play(FeelSound.Success, delayMillis = if (animate) event.jingleAfterMillis else 0L)
+                }
                 FeelEvent.BreakStarted -> feel.play(FeelSound.BreakStart)
+                is FeelEvent.StepChanged -> feel.tick(FeelSound.StepPop)
                 FeelEvent.Rejected -> feel.reject()
             }
         }

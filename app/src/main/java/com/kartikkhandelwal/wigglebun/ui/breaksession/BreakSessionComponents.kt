@@ -1,5 +1,18 @@
 package com.kartikkhandelwal.wigglebun.ui.breaksession
 
+import com.kartikkhandelwal.wigglebun.ui.motion.animationsEnabled
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import com.kartikkhandelwal.wigglebun.feedback.FeelSound
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -147,6 +160,8 @@ internal fun CountdownRing(
     progress: Float,
     modifier: Modifier = Modifier,
     ringAlpha: Float = 1f,
+    /** The ring's own scale, read at draw time: 1 at rest, briefly more when a step ends ([rememberRingPulse]). */
+    ringScale: () -> Float = { 1f },
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(modifier, contentAlignment = Alignment.Center) {
@@ -155,7 +170,17 @@ internal fun CountdownRing(
             drawSparkles()
         }
         // alpha() composites track + arc as one layer, so the arc doesn't show the track through it.
-        Canvas(Modifier.matchParentSize().alpha(ringAlpha).clearAndSetSemantics {}) {
+        Canvas(
+            Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    val scale = ringScale()
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .alpha(ringAlpha)
+                .clearAndSetSemantics {},
+        ) {
             // The stroke scales with the ring so a shrunken ring keeps the mockup's proportions.
             val stroke = S.RingStroke.toPx() * (size.minDimension / S.RingSize.toPx())
             val radius = size.minDimension * S.RingRadiusFraction
@@ -175,6 +200,30 @@ internal fun CountdownRing(
         content()
     }
 }
+
+/**
+ * One soft pulse of the ring each time a step ends: [stepEnds] counts the steps whose time is up
+ * (the current index, plus one once the last step reaches 0:00). It pulses only when that count
+ * goes up while the screen is shown, not when the screen first appears or comes back (rotation,
+ * process restore: the last count is saved), and never with animations removed.
+ */
+@Composable
+internal fun rememberRingPulse(stepEnds: Int): () -> Float {
+    val pulse = remember { Animatable(1f) }
+    var pulsedFor by rememberSaveable { mutableIntStateOf(stepEnds) }
+    val animate = animationsEnabled()
+    LaunchedEffect(stepEnds) {
+        if (stepEnds <= pulsedFor) return@LaunchedEffect
+        pulsedFor = stepEnds
+        if (!animate) return@LaunchedEffect
+        pulse.snapTo(1f)
+        pulse.animateTo(S.RingPulseScale, tween(RING_PULSE_UP_MILLIS, easing = FastOutSlowInEasing))
+        pulse.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+    }
+    return { pulse.value }
+}
+
+private const val RING_PULSE_UP_MILLIS = 110
 
 /** Two white four-point sparkles in the disc, at the mockup's spots (58, 70) and (246, 98) of 300. */
 private fun DrawScope.drawSparkles() {

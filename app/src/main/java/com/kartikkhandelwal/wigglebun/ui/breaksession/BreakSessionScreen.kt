@@ -168,6 +168,8 @@ private fun SessionContent(
         animationSpec = tween(PAUSE_FADE_MILLIS, easing = FastOutSlowInEasing),
         label = "timerAlpha",
     )
+    // A step ends when the next one starts, and the last one when it reaches 0:00.
+    val ringPulse = rememberRingPulse(stepEnds = state.stepIndex + if (state.isFinished) 1 else 0)
     val top: @Composable () -> Unit = {
         Spacer(Modifier.height(S.TopPadding))
         SessionHeader(state.type, onClose)
@@ -179,7 +181,7 @@ private fun SessionContent(
         )
     }
     val ring: @Composable (Modifier) -> Unit = { ringModifier ->
-        CountdownRing(progress = state.progress, ringAlpha = timerAlpha, modifier = ringModifier) {
+        CountdownRing(progress = state.progress, ringAlpha = timerAlpha, ringScale = ringPulse, modifier = ringModifier) {
             state.pet?.let { pet ->
                 PetView(
                     // The colour fills over the whole session, so each step sees it come back.

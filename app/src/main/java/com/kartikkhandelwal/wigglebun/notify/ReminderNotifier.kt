@@ -67,8 +67,9 @@ class ReminderNotifier @Inject constructor(
 
     /**
      * Whether a notification would actually be shown. On Android 13+ this needs the
-     * POST_NOTIFICATIONS runtime permission, which we only ask for just-in-time (the Home and
-     * Settings cards); until then reminders silently no-op and the in-app timer keeps working (§10).
+     * POST_NOTIFICATIONS runtime permission, asked once in onboarding (the reminders step before
+     * the first stretch) and after that from the Home and Settings setup cards; until it is
+     * granted, reminders (the trial-end one too) silently no-op and the in-app timer keeps working (§10).
      */
     fun canPost(): Boolean {
         if (!manager.areNotificationsEnabled()) return false
