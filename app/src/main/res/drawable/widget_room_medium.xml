@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Medium widget's left tile: Bun's room (RoomPalette.Day's walls and floor), round on the widget's left corners.
+     Floor at the bottom, the lower-wall band above it, the wall above that: fixed heights from the
+     bottom (dimens.xml), so taller widgets only get more wall. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/widget_room_floor" />
+            <corners android:topLeftRadius="@dimen/widget_corner_radius"
+                android:bottomLeftRadius="@dimen/widget_corner_radius"
+                android:topRightRadius="0dp"
+                android:bottomRightRadius="0dp" />
+        </shape>
+    </item>
+    <item android:bottom="@dimen/widget_room_floor">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/widget_room_wall_lower" />
+            <corners android:topLeftRadius="@dimen/widget_corner_radius"
+                android:topRightRadius="0dp"
+                android:bottomLeftRadius="0dp"
+                android:bottomRightRadius="0dp" />
+        </shape>
+    </item>
+    <item android:bottom="@dimen/widget_room_wall_lower">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/widget_room_wall" />
+            <corners android:topLeftRadius="@dimen/widget_corner_radius"
+                android:topRightRadius="0dp"
+                android:bottomLeftRadius="0dp"
+                android:bottomRightRadius="0dp" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The widget's corners (CLAUDE.md §8). Android 12+ uses the launcher's own radius (values-v31),
+         so Wigglebun matches the other widgets on the home screen; older versions keep the app's 24dp. -->
+    <dimen name="widget_corner_radius">24dp</dimen>
+    <!-- Bun's room on the widget: the floor and the lower-wall band above it, measured from the bottom,
+         so the pet and its rug always stand on the floor however tall the launcher makes the widget. -->
+    <dimen name="widget_room_floor">40dp</dimen>
+    <dimen name="widget_room_wall_lower">52dp</dimen>
+</resources>
