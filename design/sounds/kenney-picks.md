@@ -1,25 +1,18 @@
-# Kenney sounds: what B1 needs
+# Kenney sounds: which file became which
 
-B1 (replace the placeholder sounds and add new sound moments with Kenney CC0 sounds) is waiting on
-the Kenney files. Put them in `design/sounds/kenney/`, the folder that `prepare_kenney.py` reads.
-Nothing is downloaded by a script or taken from any other source.
+The Kenney "Interface Sounds" pack (CC0) is in `design/sounds/kenney/` (with its `License.txt`).
+These picks were turned into `res/raw` files by `prepare_kenney.py` (mono, 44.1 kHz, leading
+silence trimmed, loudness matched). Picked by length and by where the sound's energy sits and
+how it moves (the brightness of its first and second half), since the files can't be auditioned
+here; swap any of them by re-running the script with another file.
 
-**Source:** Kenney "Interface Sounds" (CC0), <https://kenney.nl/assets/interface-sounds>. The site
-refuses scripted downloads, so download and unzip it by hand. Kenney's other CC0 packs (e.g.
-"UI Audio", "Digital Audio") are fine too if a pick fits better.
-
-| Moment | What to pick | Becomes `res/raw/` | Length |
+| Moment | Kenney file | `res/raw/` | Length after trim |
 |---|---|---|---|
-| Primary buttons | a soft click | `tap_soft.ogg` (replaces placeholder) | < 1 s |
-| Switches | a switch click | `toggle.ogg` (replaces placeholder) | < 1 s |
-| Break starts | a short rising tone | `break_start.ogg` (replaces placeholder) | < 1 s |
-| Each break step | a soft pop | `step_pop.ogg` (replaces the own-made one from A3) | < 1 s |
-| Pet adopted / accessory bought | a short happy jingle | `success.ogg` (replaces placeholder) | < 3 s |
-| Streak milestones 3/7/14/30 (once each) | a longer jingle | `streak_milestone.ogg` (new) | < 3 s |
+| Primary buttons (soft click, low and dull) | `Audio/click_002.ogg` | `tap_soft.ogg` | 0.01 s |
+| Switches | `Audio/toggle_001.ogg` | `toggle.ogg` | 0.14 s |
+| Break starts (short rising tone) | `Audio/maximize_002.ogg` | `break_start.ogg` | 0.25 s |
+| Each break step (soft low pop) | `Audio/drop_002.ogg` | `step_pop.ogg` | 0.19 s |
+| Pet adopted / accessory bought / purchase (short happy jingle) | `Audio/confirmation_001.ogg` | `success.ogg` | 0.29 s |
+| Streak milestones 3/7/14/30, once each (the pack's longest jingle) | `Audio/confirmation_002.ogg` | `streak_milestone.ogg` (new) | 0.54 s |
 
-Either drop the whole unzipped pack into `design/sounds/kenney/` (and say which file is which, or
-let Claude choose by listening to the waveforms and lengths), or drop just the six picks named after
-the `res/raw` name they become (`tap_soft.ogg`, …).
-
-Each one is then made mono, 44.1 kHz, with the leading silence trimmed and the loudness matched
-(`prepare_kenney.py`), and gets its row in `LICENSES.md` (source, original file name, CC0).
+Licences: `LICENSES.md`.

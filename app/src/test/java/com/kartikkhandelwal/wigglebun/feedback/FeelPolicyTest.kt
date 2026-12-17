@@ -93,6 +93,22 @@ class FeelPolicyTest {
         assertEquals(2, p.celebrationCues(breakKey = "break-8", sparksGranted = 5).size)
     }
 
+    @Test fun `a streak milestone adds its jingle after the celebration has ended`() {
+        val cues = policy().celebrationCues(breakKey = 1L, sparksGranted = 25, streakMilestone = true)
+        assertEquals(FeelSound.StreakMilestone, cues.last().sound)
+        assertEquals(FeelPolicy.MILESTONE_DELAY_MILLIS, cues.last().delayMillis)
+        // It starts after the longest celebration sound (1.25 s), so the two jingles never overlap.
+        assertTrue(FeelPolicy.MILESTONE_DELAY_MILLIS >= 1_250L)
+        assertFalse(FeelSound.Success in cues.map { it.sound })
+    }
+
+    @Test fun `no streak milestone jingle without a milestone, and none when the break is reported again`() {
+        val p = policy()
+        assertFalse(FeelSound.StreakMilestone in p.celebrationCues(breakKey = 1L, sparksGranted = 5).map { it.sound })
+        assertTrue(p.celebrationCues(breakKey = 2L, sparksGranted = 25, streakMilestone = true).isNotEmpty())
+        assertTrue(p.celebrationCues(breakKey = 2L, sparksGranted = 25, streakMilestone = true).isEmpty())
+    }
+
     @Test fun `celebrate and success are never played together`() {
         val sounds = policy().celebrationCues(breakKey = 1L, sparksGranted = 50).map { it.sound }
         assertFalse(FeelSound.Success in sounds)

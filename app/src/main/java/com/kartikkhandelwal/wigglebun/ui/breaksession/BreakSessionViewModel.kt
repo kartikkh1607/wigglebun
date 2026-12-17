@@ -1,5 +1,6 @@
 package com.kartikkhandelwal.wigglebun.ui.breaksession
 
+import com.kartikkhandelwal.wigglebun.domain.rewards.RewardRules
 import com.kartikkhandelwal.wigglebun.feedback.FeelEvents
 import com.kartikkhandelwal.wigglebun.feedback.FeelEvent
 import androidx.lifecycle.SavedStateHandle
@@ -157,7 +158,13 @@ class BreakSessionViewModel @Inject constructor(
             result = done
             publish()
             // After the break is logged and paid, once (completing is guarded above).
-            feelEvents.send(FeelEvent.Celebrated(Any(), done.sparksEarned + done.bonuses.sumOf { it.bonus }))
+            feelEvents.send(
+                FeelEvent.Celebrated(
+                    breakKey = Any(),
+                    sparksGranted = done.sparksEarned + done.bonuses.sumOf { it.bonus },
+                    streakMilestone = done.bonuses.any(RewardRules::isLifetimeMilestone),
+                ),
+            )
         }
     }
 

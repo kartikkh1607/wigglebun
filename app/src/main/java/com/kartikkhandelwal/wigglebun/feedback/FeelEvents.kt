@@ -13,8 +13,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
  * back to the screen, or when a state Flow emits the same value again.
  */
 sealed interface FeelEvent {
-    /** A break was logged and paid; the celebration is on screen. [breakKey] is one per logged break. */
-    data class Celebrated(val breakKey: Any, val sparksGranted: Int) : FeelEvent
+    /**
+     * A break was logged and paid; the celebration is on screen. [breakKey] is one per logged break.
+     * [streakMilestone] is true when this break paid a lifetime streak milestone (3 / 7 / 14 / 30 days).
+     */
+    data class Celebrated(val breakKey: Any, val sparksGranted: Int, val streakMilestone: Boolean = false) : FeelEvent
 
     /** An accessory was bought or a purchase went through: the confirm tick and the `success` sound. */
     data object Success : FeelEvent
@@ -59,7 +62,7 @@ fun ConsumeFeel(events: Flow<FeelEvent>) {
             when (event) {
                 is FeelEvent.Celebrated -> {
                     feel.confirm()
-                    feel.celebrate(event.breakKey, event.sparksGranted)
+                    feel.celebrate(event.breakKey, event.sparksGranted, event.streakMilestone)
                 }
                 FeelEvent.Success -> feel.confirm(FeelSound.Success)
                 is FeelEvent.Adopted -> {
