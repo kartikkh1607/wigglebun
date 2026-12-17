@@ -38,6 +38,8 @@ internal val ChaiSpec = PetSpec(
         OvalSpec(30f, 86f, 10f, 19f, rotationDeg = -32f),
         OvalSpec(170f, 86f, 10f, 19f, rotationDeg = 32f),
     ),
+    // The cup's sides hide Bun's shrug (arms at y 104): move the arms out past the clay.
+    poseArmOffsets = mapOf(ArmPose.Shrug to Offset(-10f, 0f)),
     earsInner = emptyList(),
     cheeks = listOf(OvalSpec(72f, 118f, 9f, 5.5f), OvalSpec(128f, 118f, 9f, 5.5f)),
     steam = SteamSpec(
