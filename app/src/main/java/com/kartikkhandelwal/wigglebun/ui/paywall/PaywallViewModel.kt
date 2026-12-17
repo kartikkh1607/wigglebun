@@ -12,6 +12,7 @@ import com.kartikkhandelwal.wigglebun.billing.PlanKind
 import com.kartikkhandelwal.wigglebun.billing.PlanOption
 import com.kartikkhandelwal.wigglebun.billing.PremiumRepository
 import com.kartikkhandelwal.wigglebun.billing.PremiumState
+import com.kartikkhandelwal.wigglebun.data.prefs.SettingsRepository
 import com.kartikkhandelwal.wigglebun.feedback.FeelEvent
 import com.kartikkhandelwal.wigglebun.feedback.FeelEvents
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -52,6 +53,8 @@ data class PaywallUiState(
     /** A purchase or restore is running: the buttons wait for it. */
     val busy: Boolean = false,
     val notice: PaywallNotice? = null,
+    /** The user's own interval and work hours for the line under the title; null until read. */
+    val nudge: NudgePlan? = null,
 ) {
     val selectedOption: PlanOption?
         get() = (plans as? PlansState.Ready)?.options?.all?.firstOrNull { it.kind == selected }
@@ -63,7 +66,10 @@ data class PaywallUiState(
  * decided here (M10c).
  */
 @HiltViewModel
-class PaywallViewModel @Inject constructor(private val premium: PremiumRepository) : ViewModel() {
+class PaywallViewModel @Inject constructor(
+    private val premium: PremiumRepository,
+    private val settings: SettingsRepository,
+) : ViewModel() {
 
     private val _state = MutableStateFlow(PaywallUiState())
     val state: StateFlow<PaywallUiState> = _state.asStateFlow()
@@ -77,6 +83,10 @@ class PaywallViewModel @Inject constructor(private val premium: PremiumRepositor
 
     init {
         loadPlans()
+        // The settings onboarding just saved (or their defaults, for a skipped step); kept current.
+        viewModelScope.launch {
+            settings.settings.collect { saved -> _state.update { it.copy(nudge = NudgePlan.of(saved)) } }
+        }
     }
 
     fun loadPlans() {

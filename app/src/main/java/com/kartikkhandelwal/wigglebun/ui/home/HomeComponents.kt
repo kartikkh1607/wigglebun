@@ -150,7 +150,8 @@ fun HomeScene(
                 Row(Modifier.padding(horizontal = H.TopBarPadding), verticalAlignment = Alignment.CenterVertically) {
                     MenuButton(onOpenMenu)
                     Spacer(Modifier.weight(1f))
-                    SparksPill(sparks)
+                    // Rolls up from the old balance when Home shows again after a break (A8).
+                    SparksPill(sparks, rollUp = true)
                 }
                 PetWithLine(energy, mood, pet, petName, line, accessories, lookAtInRoot, hopSignal)
             },

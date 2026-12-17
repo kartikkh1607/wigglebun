@@ -133,7 +133,8 @@ class CollectionViewModel @Inject constructor(
         viewModelScope.launch {
             val step = when (petRepository.adopt(pet)) {
                 AdoptResult.Adopted -> {
-                    feelEvents.send(FeelEvent.Success) // only now that the sparks are spent
+                    // Only now that the sparks are spent; the jingle waits for the colour to fill in.
+                    feelEvents.send(FeelEvent.Adopted(jingleAfterMillis = AdoptionReveal.FILL_MILLIS.toLong()))
                     SheetStep.ADOPTED
                 }
                 AdoptResult.AlreadyOwned -> SheetStep.ADOPTED
