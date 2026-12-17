@@ -112,4 +112,31 @@ class ReminderTest {
         scheduler.schedule(null)
         assertNull(shadow.peekNextScheduledAlarm())
     }
+
+    /** B3: break reminders play the pet's chirp, on a new channel (a channel's sound can't change). */
+    @Test
+    fun breakRemindersChirpOnTheirOwnChannel() {
+        val channel = NotificationManagerCompat.from(context).getNotificationChannelCompat(ReminderNotifier.CHANNEL_ID)!!
+        assertEquals("android.resource://${context.packageName}/raw/reminder_chirp", channel.sound.toString())
+        assertEquals(android.media.AudioAttributes.USAGE_NOTIFICATION, channel.audioAttributes!!.usage)
+        assertEquals(NotificationManagerCompat.IMPORTANCE_DEFAULT, channel.importance)
+        assertEquals(null, NotificationManagerCompat.from(context).getNotificationChannelCompat(ReminderNotifier.LEGACY_CHANNEL_ID))
+        // The sound file is in the app.
+        assertTrue(context.resources.getIdentifier(ReminderNotifier.REMINDER_SOUND, "raw", context.packageName) != 0)
+    }
+
+    /** An install from the tests has the old channel: it goes, and a silenced choice carries over. */
+    @Test
+    fun theOldChannelIsReplacedKeepingHowLoudItWas() {
+        val manager = NotificationManagerCompat.from(context)
+        manager.deleteNotificationChannel(ReminderNotifier.CHANNEL_ID)
+        manager.createNotificationChannel(
+            androidx.core.app.NotificationChannelCompat.Builder(ReminderNotifier.LEGACY_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
+                .setName("Break reminders")
+                .build(),
+        )
+        notifier.createChannel()
+        assertEquals(null, manager.getNotificationChannelCompat(ReminderNotifier.LEGACY_CHANNEL_ID))
+        assertEquals(NotificationManagerCompat.IMPORTANCE_LOW, manager.getNotificationChannelCompat(ReminderNotifier.CHANNEL_ID)!!.importance)
+    }
 }

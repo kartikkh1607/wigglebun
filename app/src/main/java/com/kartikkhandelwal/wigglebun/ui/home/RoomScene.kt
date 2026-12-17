@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kartikkhandelwal.wigglebun.ui.theme.LampColors
 import com.kartikkhandelwal.wigglebun.ui.theme.RoomPalette
 
 /** The mockup's artboard: 390 wide, the room 340 high (design/ui_v2/Main.dc.html). */
@@ -39,6 +40,18 @@ private const val RAIL_TOP = 192f
 private const val SKIRTING_TOP = 272f
 private const val SKIRTING_SHADOW_TOP = 285f
 private const val FLOOR_TOP = 289f
+private const val SUN_RADIUS = 13f
+
+/** Night window stars: x, y, radius in artboard units, clear of the moon and the window bars. */
+private val STARS = listOf(
+    Triple(284f, 102f, 1.6f),
+    Triple(298f, 86f, 1.3f),
+    Triple(292f, 124f, 1.2f),
+    Triple(324f, 92f, 1.4f),
+    Triple(350f, 140f, 1.3f),
+    Triple(300f, 146f, 1.1f),
+    Triple(338f, 150f, 1.2f),
+)
 
 /**
  * Home's room (design/ui_v2/Main.dc.html), drawn from [palette] in artboard units (1 unit = 1 dp).
@@ -82,6 +95,7 @@ fun RoomScene(
                             translate(left = shelfPlantShift) { drawShelfPlant(palette, paths) }
                         }
                         drawDesk(palette, paths)
+                        palette.lamp?.let { drawLamp(it, paths) }
                     }
                     translate(left = rightShift, top = floorShift) { drawPlant(palette, paths) }
                     translate(left = centreShift, top = floorShift) { drawRug(palette) }
@@ -103,6 +117,7 @@ private class RoomPaths {
     val mug = parse("M6 184 H22 V200 C22 202.2 20.2 204 18 204 H10 C7.8 204 6 202.2 6 200 Z")
     val mugHandle = parse("M22 188 C27 188 27 197 22 197")
     val steam = parse("M11 178 C9 174 13 172 11 168 M17 178 C15 174 19 172 17 168")
+    val lampShade = parse("M12 128 H32 L37 146 H7 Z")
     val plantPot = parse("M334 240 H378 L372 286 C371.6 289 369.4 291 366.4 291 H345.6 C342.6 291 340.4 289 340 286 Z")
 }
 
@@ -146,6 +161,9 @@ private fun DrawScope.drawWindow(p: RoomPalette, paths: RoomPaths) {
     drawPath(paths.windowSky, p.sky)
     // The view outside stays inside the glass (the mockup's hills spill onto the wall).
     clipPath(paths.windowSky) {
+        // Morning sun rises on the left, the evening sun sets on the right, both behind the hills.
+        p.sun?.let { sun -> drawCircle(sun.color, SUN_RADIUS, Offset(sun.x, sun.y)) }
+        p.stars?.let { star -> STARS.forEach { (x, y, r) -> drawCircle(star, r, Offset(x, y)) } }
         oval(p.hillNear, 300f, 186f, 52f, 28f)
         oval(p.hillFar, 346f, 190f, 44f, 24f)
         rect(p.treeTrunk, 322f, 146f, 4f, 22f, 2f)
@@ -195,6 +213,17 @@ private fun DrawScope.drawDesk(p: RoomPalette, paths: RoomPaths) {
     drawPath(paths.steam, p.steam, style = Stroke(width = 2.2f, cap = StrokeCap.Round))
 }
 
+/** The wall lamp over the desk, on: a warm glow, the bracket from the wall, the shade and its bulb. */
+private fun DrawScope.drawLamp(lamp: LampColors, paths: RoomPaths) {
+    drawCircle(lamp.glow, 46f, Offset(22f, 150f))
+    drawCircle(lamp.glow, 28f, Offset(22f, 150f))
+    rect(lamp.bracket, -4f, 122f, 26f, 4f, 2f)
+    rect(lamp.bracket, 20f, 122f, 4f, 8f, 2f)
+    drawPath(paths.lampShade, lamp.shade)
+    rect(lamp.shadeEdge, 7f, 144f, 30f, 4f, 2f)
+    drawCircle(lamp.bulb, 5f, Offset(22f, 150f))
+}
+
 private fun DrawScope.drawPlant(p: RoomPalette, paths: RoomPaths) {
     oval(p.leafDark, 342f, 198f, 11f, 26f, -30f)
     oval(p.leafDark, 370f, 198f, 11f, 26f, 30f)
@@ -217,6 +246,19 @@ private fun DrawScope.drawRug(p: RoomPalette) {
     )
     oval(p.rugShadow, ART_CENTRE, 310f, 62f, 9f)
 }
+
+/** Home's room through the day: morning, afternoon, evening and night (the lamp on). */
+@Preview(widthDp = 390, heightDp = 340, name = "Morning")
+@Composable
+internal fun RoomMorningPreview() = RoomScene(Modifier.fillMaxSize(), palette = RoomPalette.Morning)
+
+@Preview(widthDp = 390, heightDp = 340, name = "Evening")
+@Composable
+internal fun RoomEveningPreview() = RoomScene(Modifier.fillMaxSize(), palette = RoomPalette.Evening)
+
+@Preview(widthDp = 390, heightDp = 340, name = "Night")
+@Composable
+internal fun RoomNightPreview() = RoomScene(Modifier.fillMaxSize(), palette = RoomPalette.Night)
 
 /** The room alone at the narrowest and widest phone widths it is laid out for. */
 @Preview(widthDp = 360, heightDp = 340)

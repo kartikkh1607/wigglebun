@@ -59,6 +59,9 @@ object PetSpecs {
         sleepZAnchor = Offset(150f, 40f),
         sleepZStep = Offset(20f, -20f),
         sleepZAnchorLeft = Offset(39f, 46f),
+        // Bun has ears: the left one flicks outward about its root while idle.
+        idleActions = IdleAction.entries.toSet(),
+        earTwitch = EarTwitchSpec(silhouetteOval = 0, innerOval = 0, pivot = Offset(74f, 66f), degrees = -16f),
     )
 
     val Pip: PetSpec get() = PipSpec

@@ -85,6 +85,9 @@ class CollectionScreenshotTest {
         ),
     )
 
+    /** The adoption reveal (A9) for every pet: grey silhouette, half filled, full colour and jumping. */
+    @Test fun adoptionReveal() = capture("adoption_reveal") { AdoptionRevealPreview() }
+
     /** The real Material bottom sheet in its own window, over the grid. */
     @OptIn(ExperimentalRoborazziApi::class)
     @Test

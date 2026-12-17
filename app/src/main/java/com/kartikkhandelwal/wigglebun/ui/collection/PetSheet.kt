@@ -17,6 +17,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,11 +37,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.kartikkhandelwal.wigglebun.R
+import com.kartikkhandelwal.wigglebun.domain.model.ActivePet
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButton
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButtonStyle
 import com.kartikkhandelwal.wigglebun.ui.components.SparkIcon
+import com.kartikkhandelwal.wigglebun.ui.motion.animationsEnabled
 import com.kartikkhandelwal.wigglebun.ui.pet.PetNameSentence
 import com.kartikkhandelwal.wigglebun.ui.pet.PetView
 import com.kartikkhandelwal.wigglebun.ui.pet.displayName
@@ -47,6 +55,7 @@ import com.kartikkhandelwal.wigglebun.ui.theme.Ink
 import com.kartikkhandelwal.wigglebun.ui.theme.InkMuted
 import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunShapes
 import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunTheme
+import kotlinx.coroutines.delay
 
 private val C = Dimens.Collection
 
@@ -128,8 +137,7 @@ fun PetSheetContent(
                 }
             }
             SheetStep.ADOPTED -> {
-                // Jumps once with confetti as it appears (PetView's CELEBRATE).
-                PetView(energy = 1f, mood = Mood.CELEBRATE, spec = pet.spec, name = name, accessories = pet.wearing, modifier = Modifier.size(C.SheetPetSize))
+                AdoptedPet(pet, name)
                 Column(
                     // Announced once when the welcome appears.
                     modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
@@ -153,6 +161,71 @@ fun PetSheetContent(
             }
         }
     }
+}
+
+/**
+ * The adoption reveal (A9): the new pet appears as the grey silhouette it had in the grid, its
+ * colour fills from the bottom up (the same energy fill as the sitting meter), and then it jumps
+ * with confetti (CELEBRATE) as the jingle plays ([FeelEvent.Adopted][com.kartikkhandelwal.wigglebun.feedback.FeelEvent.Adopted]).
+ * Runs once per adoption: the finished state is saved, so rotating doesn't replay it. With
+ * "Remove animations" (and in screenshots) the pet shows in full colour at once. [stillEnergy]
+ * pins the fill for previews.
+ */
+@Composable
+internal fun AdoptedPet(
+    pet: ActivePet,
+    name: String,
+    modifier: Modifier = Modifier.size(C.SheetPetSize),
+    stillEnergy: Float? = null,
+) {
+    val animate = animationsEnabled()
+    var filled by rememberSaveable { mutableStateOf(!animate) }
+    var revealed by rememberSaveable { mutableStateOf(!animate) }
+    LaunchedEffect(Unit) {
+        if (revealed) return@LaunchedEffect
+        // One frame grey first, so the fill has somewhere to start from.
+        withFrameNanos { }
+        filled = true
+        delay(AdoptionReveal.FILL_MILLIS.toLong())
+        revealed = true
+    }
+    PetView(
+        energy = stillEnergy ?: if (filled) 1f else AdoptionReveal.START_ENERGY,
+        mood = if (stillEnergy == null && revealed) Mood.CELEBRATE else Mood.HAPPY,
+        spec = pet.spec,
+        name = name,
+        accessories = pet.wearing,
+        energyTweenMillis = AdoptionReveal.FILL_MILLIS,
+        modifier = modifier,
+    )
+}
+
+/** The adoption reveal of every pet: grey, half filled, then full and jumping (still frames). */
+@Preview(name = "Adoption reveal", widthDp = 390)
+@Composable
+internal fun AdoptionRevealPreview() {
+    WigglebunTheme {
+        Column(
+            modifier = Modifier.background(Card).padding(C.SheetPaddingHorizontal),
+            verticalArrangement = Arrangement.spacedBy(C.SheetGap),
+        ) {
+            PetId.entries.forEach { id ->
+                Row(horizontalArrangement = Arrangement.spacedBy(C.GridGap)) {
+                    val pet = ActivePet(id, chosenName = null)
+                    val name = pet.displayName()
+                    listOf(AdoptionReveal.START_ENERGY, 0.5f, null).forEach { energy ->
+                        AdoptedPet(pet, name, Modifier.size(C.RevealPreviewPetSize), stillEnergy = energy)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The adoption reveal's timing: the colour fills over [FILL_MILLIS], from fully grey. */
+object AdoptionReveal {
+    const val FILL_MILLIS = 1400
+    const val START_ENERGY = 0f
 }
 
 /** The pet's name alone: one line, cut with "…" if it must be. */
