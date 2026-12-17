@@ -1,4 +1,5 @@
 """Synthesises Wigglebun's own sounds (mono, 44.1 kHz, OGG Vorbis). Run: python design/sounds/generate_sounds.py
+(or python design/sounds/generate_sounds.py step_pop to write only the named sounds in SINGLE).
 
 Writes three candidate styles (A, B, C) of bun_chirp (x3 pitches), celebrate and sparks to
 design/sounds/candidates/ for listening, and copies style A plus the placeholder UI sounds to
@@ -105,6 +106,20 @@ def sigh():
     return breath * env * 0.5 + hum * 0.8
 
 
+def reminder_chirp():
+    """B3: the break reminder's notification sound: the pet's two-note chirp, a beat, and a soft
+    answering bell, so it reads as "Bun calling" and not as a message tone. About 0.7 s."""
+    c = chirp(640, "A")
+    b = bells([1280, 1612], 0.09, dur=0.35, decay=8)
+    return mix([(0, c), (0.36, b)], 0.75)
+
+
+def step_pop():
+    """Break session step change: a soft, short pop (falling pitch, fast decay), quieter than a tap.
+    Placeholder until the Kenney pop goes through prepare_kenney.py."""
+    return note(620, 0.09, attack=0.002, decay=38, harm=(1.0, 0.15), glide=-0.35)
+
+
 def finish(y):
     y = lowpass(y, 6000)
     fade = int(SR * 0.01)
@@ -120,7 +135,18 @@ def save(y, path):
     sf.write(path, finish(y), SR, format="OGG", subtype="VORBIS")
 
 
-def main():
+# Sounds that can be written one at a time (python generate_sounds.py step_pop), leaving the others untouched.
+SINGLE = {
+    "step_pop": step_pop,
+}
+
+
+def main(only=None):
+    if only:
+        for name in only:
+            save(SINGLE[name](), RAW / f"{name}.ogg")
+            print("wrote", name)
+        return
     CAND.mkdir(parents=True, exist_ok=True)
     RAW.mkdir(parents=True, exist_ok=True)
     pitches = {1: 760, 2: 640, 3: 500}  # 1 bright (happy) ... 3 low and soft (tired/stiff)
@@ -138,13 +164,18 @@ def main():
     save(celebrate_variant(2), RAW / "celebrate_2.ogg")
     save(celebrate_variant(3), RAW / "celebrate_3.ogg")
     save(sigh(), RAW / "sigh.ogg")
+    # B3: the break reminder notification's own sound (on the break_reminders_chirp channel)
+    save(reminder_chirp(), RAW / "reminder_chirp.ogg")
     # placeholders for the Kenney slots
     save(note(880, 0.07, attack=0.003, decay=45, harm=(1.0, 0.1)), RAW / "tap_soft.ogg")
     save(note(660, 0.06, attack=0.003, decay=50, harm=(1.0, 0.0)), RAW / "toggle.ogg")
     save(mix([(0, note(523, 0.3, decay=9)), (0.12, note(784, 0.35, decay=8))], 0.5), RAW / "break_start.ogg")
     save(bells([659, 784, 1047], 0.09, dur=0.4, decay=7), RAW / "success.ogg")
+    for name, make in SINGLE.items():
+        save(make(), RAW / f"{name}.ogg")
     print("done:", sorted(p.name for p in RAW.glob("*.ogg")))
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(sys.argv[1:])

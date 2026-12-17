@@ -145,6 +145,20 @@ class OnboardingScreenshotTest {
     fun intervalSmallPhoneLargeFont() = capture("onboarding_interval_small_font") { IntervalSmallLargeFontPreview() }
 
     @Test
+    fun remindersStep() = capture("onboarding_notify") { NotifyPreview() }
+
+    @Test
+    fun remindersStepLongName() = capture("onboarding_notify_long_name") { NotifyLongNamePreview() }
+
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    @Test
+    fun remindersStepSmallPhone() = capture("onboarding_notify_small_phone") { NotifySmallPhonePreview() }
+
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    @Test
+    fun remindersStepSmallPhoneHugeFont() = capture("onboarding_notify_small_font_2_0") { NotifySmallHugeFontPreview() }
+
+    @Test
     fun firstStretch() = capture("onboarding_stretch") { FirstStretchPreview() }
 
     @Test
@@ -153,6 +167,18 @@ class OnboardingScreenshotTest {
     @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 1.3f)
     @Test
     fun firstStretchSmallPhoneLargeFont() = capture("onboarding_stretch_small_font") { FirstStretchSmallLargeFontPreview() }
+
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    @Test
+    fun firstStretchSmallPhone() = capture("onboarding_stretch_small_phone") { FirstStretchSmallPhonePreview() }
+
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    @Test
+    fun firstStretchSmallPhoneHugeFont() = capture("onboarding_stretch_small_font_2_0") { FirstStretchSmallHugeFontPreview() }
+
+    @Config(qualifiers = "w411dp-h914dp-xxhdpi")
+    @Test
+    fun firstStretchTallPhone() = capture("onboarding_stretch_tall_phone_411") { FirstStretchTallPhonePreview() }
 
     @Test
     fun settingsAllOff() = capture("settings_all_off") { SettingsAllOffPreview() }

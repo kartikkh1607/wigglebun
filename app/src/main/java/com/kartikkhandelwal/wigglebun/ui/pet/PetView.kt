@@ -64,6 +64,7 @@ private const val POSE_DAMPING = 0.6f
  * @param pose break-session pose (CLAUDE.md §7); its rotation, scale and lift spring from the
  *   previous pose, its arm / eye / feet layers swap at once. Null = the mood alone.
  * @param accessories what the pet wears (at most one per slot); not on locked pets or the widget.
+ * @param energyTweenMillis how long an energy change takes to fill or drain (CLAUDE.md §5.2: ≥ 600 ms).
  */
 @Composable
 fun PetView(
@@ -87,11 +88,12 @@ fun PetView(
     sighSignal: Int = 0,
     /** Each increase: one greeting, a stretch and a yawn. Animated pets only. */
     greetSignal: Int = 0,
+    energyTweenMillis: Int = ENERGY_TWEEN_MS,
 ) {
     val moodSpec = mood.spec()
     val energyState = animateFloatAsState(
         targetValue = energy.coerceIn(0f, 1f),
-        animationSpec = if (animated) tween(ENERGY_TWEEN_MS, easing = FastOutSlowInEasing) else snap(),
+        animationSpec = if (animated) tween(energyTweenMillis, easing = FastOutSlowInEasing) else snap(),
         label = "petEnergy",
     )
     val leanState = animateFloatAsState(

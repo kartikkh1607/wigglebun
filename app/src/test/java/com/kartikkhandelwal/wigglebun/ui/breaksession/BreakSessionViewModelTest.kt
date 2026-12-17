@@ -128,11 +128,43 @@ class BreakSessionViewModelTest {
         repeat(3) { first.nextStep() }
         first.done()
         waitUntil { first.state.value.result != null }
-        assertEquals(2, drainFeel(first).size) // started + celebrated
+        // started, three step pops, celebrated
+        assertEquals(5, drainFeel(first).size)
 
         // Process restore / recreation: same SavedStateHandle, new view model.
         val restored = session(BreakType.NECK, handle = handle)
         assertTrue(drainFeel(restored).isEmpty())
+    }
+
+    /** A pop and tick when the step changes, by Next or by its time running out; never per tick. */
+    @Test
+    fun eachStepChangePopsOnceAndTicksNeverDo() {
+        val vm = session(BreakType.NECK)
+        assertEquals(listOf(FeelEvent.BreakStarted), drainFeel(vm)) // the first step starts quietly
+
+        vm.nextStep()
+        assertEquals(listOf(FeelEvent.StepChanged(1)), drainFeel(vm))
+
+        // Pausing, resuming and redrawing inside a step: nothing.
+        now += 5_000
+        vm.togglePause()
+        vm.togglePause()
+        assertTrue(drainFeel(vm).isEmpty())
+
+        // The step's time runs out: the next redraw (here the pause) pops once.
+        now += vm.state.value.remainingMillis
+        vm.togglePause()
+        assertEquals(listOf(FeelEvent.StepChanged(2)), drainFeel(vm))
+        vm.togglePause()
+
+        // Next on to each later step pops; Next on the last step does nothing, so it doesn't.
+        while (!vm.state.value.isLastStep) {
+            val next = vm.state.value.stepIndex + 1
+            vm.nextStep()
+            assertEquals(listOf(FeelEvent.StepChanged(next)), drainFeel(vm))
+        }
+        vm.nextStep()
+        assertTrue(drainFeel(vm).isEmpty())
     }
 
     @Test

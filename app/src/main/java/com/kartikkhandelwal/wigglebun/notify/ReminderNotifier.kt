@@ -3,9 +3,12 @@ package com.kartikkhandelwal.wigglebun.notify
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
@@ -33,14 +36,26 @@ class ReminderNotifier @Inject constructor(
     private val manager: NotificationManagerCompat,
 ) {
 
-    /** Creates the channel; safe to call on every app start. */
+    /**
+     * Creates the channels; safe to call on every app start.
+     *
+     * Break reminders play the pet's own chirp (`res/raw/reminder_chirp`, B3). A channel's sound
+     * is fixed once the channel exists, and installs from the internal and closed tests already
+     * have [LEGACY_CHANNEL_ID] with the phone's default sound, so the chirp needs a new channel id.
+     * The old channel is deleted (Android then lists it under "deleted categories"), after
+     * carrying over how loud the user had set it: a user who had silenced or blocked break
+     * reminders keeps them silenced or blocked.
+     */
     fun createChannel() {
+        val previous = manager.getNotificationChannelCompat(LEGACY_CHANNEL_ID)
         manager.createNotificationChannel(
-            NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            NotificationChannelCompat.Builder(CHANNEL_ID, previous?.importance ?: NotificationManagerCompat.IMPORTANCE_DEFAULT)
                 .setName(context.getString(R.string.channel_break_reminders_name))
                 .setDescription(context.getString(R.string.channel_break_reminders_description))
+                .setSound(reminderSound(), reminderAudio)
                 .build(),
         )
+        if (previous != null) manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
         // Its own channel, so muting break reminders doesn't also hide the trial's end.
         manager.createNotificationChannel(
             NotificationChannelCompat.Builder(TRIAL_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
@@ -52,8 +67,9 @@ class ReminderNotifier @Inject constructor(
 
     /**
      * Whether a notification would actually be shown. On Android 13+ this needs the
-     * POST_NOTIFICATIONS runtime permission, which we only ask for just-in-time (the Home and
-     * Settings cards); until then reminders silently no-op and the in-app timer keeps working (§10).
+     * POST_NOTIFICATIONS runtime permission, asked once in onboarding (the reminders step before
+     * the first stretch) and after that from the Home and Settings setup cards; until it is
+     * granted, reminders (the trial-end one too) silently no-op and the in-app timer keeps working (§10).
      */
     fun canPost(): Boolean {
         if (!manager.areNotificationsEnabled()) return false
@@ -127,6 +143,14 @@ class ReminderNotifier @Inject constructor(
         }
     }
 
+    /** By resource name, not id: the channel keeps this address across app updates. */
+    private fun reminderSound(): Uri = Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/raw/$REMINDER_SOUND")
+
+    private val reminderAudio = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
     private fun openAppIntent(): PendingIntent = PendingIntent.getActivity(
         context,
         0,
@@ -135,7 +159,12 @@ class ReminderNotifier @Inject constructor(
     )
 
     companion object {
-        const val CHANNEL_ID = "break_reminders"
+        /** Break reminders, with the pet's chirp (B3). */
+        const val CHANNEL_ID = "break_reminders_chirp"
+        /** The first break reminders channel, with the default sound; deleted on start (see [createChannel]). */
+        const val LEGACY_CHANNEL_ID = "break_reminders"
+        /** `res/raw/reminder_chirp.ogg`, made by design/sounds/generate_sounds.py. */
+        const val REMINDER_SOUND = "reminder_chirp"
         const val NOTIFICATION_ID = 1
         const val TRIAL_CHANNEL_ID = "trial"
         const val TRIAL_NOTIFICATION_ID = 2

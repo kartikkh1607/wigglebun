@@ -182,11 +182,6 @@ object Dimens {
         val NameCtaTop = 12.dp
         val NameCtaBottom = 32.dp
 
-        // Interval and first stretch still use the earlier layout (no ui_v2 restyle yet)
-        val NameTextTop = 16.dp
-        val NameFieldHorizontal = 24.dp
-        val NameButtonHorizontal = 24.dp
-
         // Work hours and interval (no mockup)
         val QuestionTop = 8.dp
         val QuestionGap = 12.dp
@@ -200,9 +195,13 @@ object Dimens {
         val SheetBottom = 24.dp
         val SheetGap = 16.dp
 
-        // First stretch and the paywall placeholder (no mockup)
-        val StretchPetSize = 220.dp
-        val StretchButtonBottom = 24.dp
+        // First stretch (UI v2 style, the naming screen's room and panel; no mockup of its own)
+        /** What the stretch offer's panel needs at normal font size: dots, a two-line title, two lines of text. */
+        val StretchPanelHeight = 176.dp
+        /** The pet's tired line in a bubble above it, with the gap to the ears; shown only when the room has this to spare. */
+        val StretchBubbleNeed = 60.dp
+        /** On a tall phone the pet grows from the naming screen's 170 dp up to this. */
+        val StretchPetMax = 220.dp
     }
 
     /** The Settings tab, measured from design/ui_v2/Settings.dc.html. */
@@ -387,6 +386,8 @@ object Dimens {
         // The ring: a 300 dp box, soft disc r138, track r130, stroke 12
         val RingSize = 300.dp
         val RingStroke = 12.dp
+        /** How far the ring grows in its one pulse when a step ends. */
+        const val RingPulseScale = 1.06f
         const val RingRadiusFraction = 130f / 300f
         const val DiscRadiusFraction = 138f / 300f
         /** The pet's width in the ring (166 of 300). */
@@ -519,6 +520,8 @@ object Dimens {
         val SheetGap = 8.dp
         val SheetPetSize = 168.dp
         val SheetSmallPetSize = 120.dp
+        /** The adoption reveal preview: three frames per pet side by side. */
+        val RevealPreviewPetSize = 100.dp
         val SheetButtonTop = 12.dp
         val SheetButtonIcon = 20.dp
         val SheetButtonIconGap = 6.dp
@@ -602,6 +605,21 @@ object Dimens {
         val RowsRadius = 22.dp
         val RowsDividerThickness = 1.5.dp
 
+        /** The gap between the main button and a second one under it (the reminders step's "Not now"). */
+        val CtaSecondaryGap = 10.dp
+
+        // Reminders step: the pet and a sample notification from it
+        val NotifyPanelHeight = 330.dp
+        val NotifyPetSize = 112.dp
+        val NotifyPreviewTop = 12.dp
+        val NotifyPreviewHorizontal = 28.dp
+        val NotifyPreviewRadius = 20.dp
+        val NotifyPreviewPadding = 14.dp
+        val NotifyPreviewIcon = 16.dp
+        val NotifyPreviewHeaderGap = 6.dp
+        val NotifyPreviewLineGap = 2.dp
+        val NotifyPreviewBottom = 18.dp
+
         // Interval: the two pets and the slider card
         val IntervalPetsTop = 96.dp
         val IntervalPetSize = 118.dp
@@ -656,8 +674,8 @@ object Dimens {
         const val MinScale = 0.45f
         /** Above this font scale the button and small print scroll with the panel instead of staying pinned. */
         const val LargeFontScale = 1.15f
-        /** What the panel needs at normal font size (title, benefits, timeline, plans): the scene leaves room for it. */
-        val PanelNeed = 446.dp
+        /** What the panel needs at normal font size (title and its personal line, benefits, timeline, plans): the scene leaves room for it. */
+        val PanelNeed = 496.dp
         /**
          * A screen shorter than this pins only the button: the small print and the links go right
          * under the plans, so the plans are not hidden behind a tall footer.
@@ -679,6 +697,8 @@ object Dimens {
         val PanelBottom = 12.dp
         /** The mockup has 27 sp in a wider panel; 25 keeps "Keep Bun moving with you" on one line down to 360 dp. */
         val TitleSize = 25.sp
+        /** Between the title and the personal line under it ("Bun will nudge you every 45 min, …"). */
+        val NudgeGap = 4.dp
         val BenefitGap = 8.dp
         val BenefitTile = 34.dp
         val BenefitTileRadius = 11.dp

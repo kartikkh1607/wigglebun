@@ -163,6 +163,7 @@ class FeelPlayer @Inject constructor(
         FeelSound.BunChirpMid -> R.raw.bun_chirp_2
         FeelSound.BunChirpLow -> R.raw.bun_chirp_3
         FeelSound.BreakStart -> R.raw.break_start
+        FeelSound.StepPop -> R.raw.step_pop
         FeelSound.Celebrate -> R.raw.celebrate
         FeelSound.Celebrate2 -> R.raw.celebrate_2
         FeelSound.Celebrate3 -> R.raw.celebrate_3
@@ -228,9 +229,9 @@ class Feel internal constructor(private val player: FeelPlayer?, private val hap
         haptic?.let { p.vibrate(it, Buzz.Reject) }
     }
 
-    /** [sound] alone, in a pet's [voice] (1 = as recorded). */
-    fun play(sound: FeelSound, voice: Float = 1f) {
-        player?.play(sound, voice = voice)
+    /** [sound] alone, in a pet's [voice] (1 = as recorded), [delayMillis] from now (the policy is checked again when it plays). */
+    fun play(sound: FeelSound, voice: Float = 1f, delayMillis: Long = 0L) {
+        player?.play(sound, delayMillis = delayMillis, voice = voice)
     }
 
     /** Break celebration: sounds once per [breakKey]; the sparks sound only if [sparksGranted] > 0. */

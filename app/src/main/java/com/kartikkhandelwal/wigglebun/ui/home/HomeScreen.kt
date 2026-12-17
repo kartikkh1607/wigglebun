@@ -389,6 +389,7 @@ fun HomeScreen(
                         hopSignal = hopSignal,
                         sighSignal = sighSignal,
                         greetSignal = greetSignal,
+                        timeOfDay = state.timeOfDay,
                     )
                     TimerCard(
                         pill = state.pill,

@@ -11,6 +11,7 @@ enum class FeelSound(val volume: Float, val rate: Float = 1f) {
     BunChirpMid(0.5f),
     BunChirpLow(0.4f),
     BreakStart(0.7f),
+    StepPop(0.45f),
     Celebrate(0.8f),
     Celebrate2(0.8f),
     Celebrate3(0.8f),
