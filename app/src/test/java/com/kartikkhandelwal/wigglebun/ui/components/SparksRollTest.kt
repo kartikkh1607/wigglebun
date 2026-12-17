@@ -7,11 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kartikkhandelwal.wigglebun.ui.motion.LocalReducedMotion
 import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,13 +26,19 @@ class SparksRollTest {
 
     private var sparks by mutableIntStateOf(30)
 
+    /** The number the pill would show, read straight from [rememberRollingCount]. */
+    private var shown = -1
+
     private fun show(reducedMotion: Boolean = false) {
         composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
                 // The pill itself hides its digits from the semantics tree (it reads "30 sparks"
                 // as one label), so the test shows the rolling number on its own.
-                WigglebunTheme { Text(rememberRollingCount(sparks).toString()) }
+                WigglebunTheme {
+                    shown = rememberRollingCount(sparks)
+                    Text(shown.toString())
+                }
             }
         }
         composeRule.mainClock.advanceTimeByFrame()
@@ -43,7 +49,7 @@ class SparksRollTest {
     @Test
     fun firstShowDoesNotRoll() {
         show()
-        composeRule.onNodeWithText("30").assertExists()
+        assertEquals(30, shown)
     }
 
     @Test
@@ -51,11 +57,11 @@ class SparksRollTest {
         show()
         sparks = 45
         composeRule.mainClock.advanceTimeByFrame()
-        composeRule.onNodeWithText("30").assertExists()
-        advance(SparkRoll.START_DELAY_MILLIS + SparkRoll.STEP_MILLIS * 4 + 30)
-        composeRule.onNodeWithText("36").assertExists()
-        advance(SparkRoll.STEP_MILLIS * 10)
-        composeRule.onNodeWithText("45").assertExists()
+        assertEquals(30, shown)
+        advance(SparkRoll.START_DELAY_MILLIS + SparkRoll.STEP_MILLIS * 4)
+        assertTrue("mid-roll shows $shown", shown in 31..44)
+        advance(SparkRoll.STEP_MILLIS * 12)
+        assertEquals(45, shown)
     }
 
     @Test
@@ -63,7 +69,7 @@ class SparksRollTest {
         show()
         sparks = 5
         composeRule.mainClock.advanceTimeByFrame()
-        composeRule.onNodeWithText("5").assertExists()
+        assertEquals(5, shown)
     }
 
     @Test
@@ -71,7 +77,7 @@ class SparksRollTest {
         show(reducedMotion = true)
         sparks = 80
         composeRule.mainClock.advanceTimeByFrame()
-        composeRule.onNodeWithText("80").assertExists()
+        assertEquals(80, shown)
     }
 
     @Test

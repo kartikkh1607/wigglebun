@@ -105,7 +105,9 @@ fun rememberRollingCount(target: Int): Int {
             feel.tick()
         }
     }
-    return shown
+    // A spend, or "Remove animations", shows the new number in this very frame, not one frame later
+    // when the effect has run; a gain shows the old number until the roll moves it.
+    return if (!animate || target < shown) target else shown
 }
 
 /** The sparks roll's timing: a short wait so the eye finds the pill, then up to [MAX_STEPS] ticks. */
