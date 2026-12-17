@@ -1,0 +1,87 @@
+package com.kartikkhandelwal.wigglebun.ui.components
+
+import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kartikkhandelwal.wigglebun.ui.motion.LocalReducedMotion
+import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The sparks pill's roll-up (A8): old number → new one in a few ticks, once per increase. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], application = Application::class)
+class SparksRollTest {
+
+    @get:Rule val composeRule = createComposeRule()
+
+    private var sparks by mutableIntStateOf(30)
+
+    private fun show(reducedMotion: Boolean = false) {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalReducedMotion provides reducedMotion) {
+                WigglebunTheme { SparksPill(sparks, rollUp = true) }
+            }
+        }
+        composeRule.mainClock.advanceTimeByFrame()
+    }
+
+    private fun advance(millis: Long) = composeRule.mainClock.advanceTimeBy(millis)
+
+    @Test
+    fun firstShowDoesNotRoll() {
+        show()
+        composeRule.onNodeWithText("30").assertExists()
+    }
+
+    @Test
+    fun aGainRollsUpThroughTheNumbersInBetween() {
+        show()
+        sparks = 45
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithText("30").assertExists()
+        advance(SparkRoll.START_DELAY_MILLIS + SparkRoll.STEP_MILLIS * 4 + 30)
+        composeRule.onNodeWithText("36").assertExists()
+        advance(SparkRoll.STEP_MILLIS * 10)
+        composeRule.onNodeWithText("45").assertExists()
+    }
+
+    @Test
+    fun aSpendShowsTheNewNumberAtOnce() {
+        show()
+        sparks = 5
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithText("5").assertExists()
+    }
+
+    @Test
+    fun removeAnimationsShowsTheNewNumberAtOnce() {
+        show(reducedMotion = true)
+        sparks = 80
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onNodeWithText("80").assertExists()
+    }
+
+    @Test
+    fun stepsAndValues() {
+        assertEquals(1, rollSteps(1))
+        assertEquals(5, rollSteps(5))
+        assertEquals(SparkRoll.MAX_STEPS, rollSteps(250))
+        assertEquals(30, rollValue(30, 45, 0, 10))
+        assertEquals(36, rollValue(30, 45, 4, 10))
+        assertEquals(45, rollValue(30, 45, 10, 10))
+        // Every tick moves the number, and the last one lands on the new balance.
+        val values = (1..10).map { rollValue(100, 350, it, 10) }
+        assertEquals(values.sorted().distinct(), values)
+        assertEquals(350, values.last())
+    }
+}
