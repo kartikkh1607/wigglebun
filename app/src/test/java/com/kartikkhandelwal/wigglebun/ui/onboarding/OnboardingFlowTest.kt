@@ -173,6 +173,15 @@ class OnboardingFlowTest {
         composeRule.onNodeWithText("Keep Bun moving with you").assertDoesNotExist()
     }
 
+    /** The stretch offer has the same Back as the other steps: it goes back to the interval question. */
+    @Test
+    fun backFromTheStretchOfferGoesToTheInterval() {
+        toTheStretchOffer()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("How often should I nudge you?").assertIsDisplayed()
+    }
+
     /** Leaving the paywall with Back finishes onboarding, as closing the real one will (§5.5). */
     @Test
     fun backOnThePaywallFinishes() {

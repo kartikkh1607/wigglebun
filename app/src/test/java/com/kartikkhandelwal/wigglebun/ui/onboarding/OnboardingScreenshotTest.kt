@@ -168,6 +168,18 @@ class OnboardingScreenshotTest {
     @Test
     fun firstStretchSmallPhoneLargeFont() = capture("onboarding_stretch_small_font") { FirstStretchSmallLargeFontPreview() }
 
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi")
+    @Test
+    fun firstStretchSmallPhone() = capture("onboarding_stretch_small_phone") { FirstStretchSmallPhonePreview() }
+
+    @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    @Test
+    fun firstStretchSmallPhoneHugeFont() = capture("onboarding_stretch_small_font_2_0") { FirstStretchSmallHugeFontPreview() }
+
+    @Config(qualifiers = "w411dp-h914dp-xxhdpi")
+    @Test
+    fun firstStretchTallPhone() = capture("onboarding_stretch_tall_phone_411") { FirstStretchTallPhonePreview() }
+
     @Test
     fun settingsAllOff() = capture("settings_all_off") { SettingsAllOffPreview() }
 
