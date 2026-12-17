@@ -654,8 +654,8 @@ object Dimens {
         const val MinScale = 0.45f
         /** Above this font scale the button and small print scroll with the panel instead of staying pinned. */
         const val LargeFontScale = 1.15f
-        /** What the panel needs at normal font size (title, benefits, timeline, plans): the scene leaves room for it. */
-        val PanelNeed = 446.dp
+        /** What the panel needs at normal font size (title and its personal line, benefits, timeline, plans): the scene leaves room for it. */
+        val PanelNeed = 496.dp
         /**
          * A screen shorter than this pins only the button: the small print and the links go right
          * under the plans, so the plans are not hidden behind a tall footer.

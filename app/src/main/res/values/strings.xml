@@ -191,7 +191,7 @@
     <!-- %1$s is the pet's name. -->
     <string name="paywall_title">Keep %1$s moving with you</string>
     <!-- Under the paywall title, from the user's own settings, e.g. "Bun will nudge you every 45 min, Mon to Fri, 9:00 to 18:00" -->
-    <string name="paywall_nudge_line">%1$s will nudge you every %2$d min, %3$s, %4$s to %5$s</string>
+    <string name="paywall_nudge_line">%1$s will nudge you every %2$d\u00A0min, %3$s, %4$s to %5$s</string>
     <!-- Work days in that line: all seven -->
     <string name="paywall_nudge_every_day">every day</string>
     <!-- Work days in that line: a run of days, e.g. "Mon to Fri" -->
