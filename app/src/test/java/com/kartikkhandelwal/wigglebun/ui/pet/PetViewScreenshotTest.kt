@@ -93,6 +93,12 @@ class PetViewScreenshotTest {
 
     @Test fun helloWaveChai() = captureHelloWave(PetSpecs.Chai, "chai")
 
+    @Test fun helloWaveEmber() = captureHelloWave(PetSpecs.Ember, "ember")
+
+    @Test fun helloWaveSprig() = captureHelloWave(PetSpecs.Sprig, "sprig")
+
+    @Test fun helloWaveComet() = captureHelloWave(PetSpecs.Comet, "comet")
+
     private fun captureHelloWave(spec: PetSpec, name: String) {
         composeRule.setContent {
             CompositionLocalProvider(LocalInspectionMode provides true) { PetHelloWavePreview(spec) }
