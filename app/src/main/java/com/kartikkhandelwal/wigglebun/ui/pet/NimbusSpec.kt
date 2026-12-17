@@ -66,4 +66,6 @@ internal val NimbusSpec = PetSpec(
     sleepZAnchorLeft = Offset(39f, 38f),
     // HEAD on the top puff.
     accessoryAnchors = AccessorySpecs.DefaultAnchors + (AccessorySlot.HEAD to AccessoryAnchor(Offset(100f, 38f))),
+    // Its tap chirps and sigh: a cloud: low and soft (B2).
+    voice = 0.72f,
 )
