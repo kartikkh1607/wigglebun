@@ -726,6 +726,9 @@ object Dimens {
         val PlanEdge = 4.dp
         val PlanBorderSelected = 3.dp
         val PlanBorder = 2.dp
+        /** The picked plan rises this far and grows to [PlanLiftScale] (D1). */
+        val PlanLift = 3.dp
+        const val PlanLiftScale = 1.02f
         val PlanPaddingHorizontal = 4.dp
         val PlanPaddingVertical = 8.dp
         val PlanTextGap = 2.dp

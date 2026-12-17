@@ -88,6 +88,8 @@ fun PetView(
     sighSignal: Int = 0,
     /** Each increase: one greeting, a stretch and a yawn. Animated pets only. */
     greetSignal: Int = 0,
+    /** Each increase: one wave with ^ ^ eyes, then idle again ([PetMotion.requestWave]). Animated pets only. */
+    waveSignal: Int = 0,
     energyTweenMillis: Int = ENERGY_TWEEN_MS,
 ) {
     val moodSpec = mood.spec()
@@ -134,6 +136,11 @@ fun PetView(
     LaunchedEffect(greetSignal) {
         if (greetSignal > greetedFor && animated) motion.requestGreet()
         greetedFor = greetSignal
+    }
+    var wavedFor by remember { mutableIntStateOf(waveSignal) }
+    LaunchedEffect(waveSignal) {
+        if (waveSignal > wavedFor && animated) motion.requestWave()
+        wavedFor = waveSignal
     }
     if (animated) {
         LaunchedEffect(motion) {
@@ -301,6 +308,29 @@ internal fun PetCelebrationsPreview(spec: PetSpec = PetSpecs.Bun) {
                 val celebrate = Mood.CELEBRATE.spec()
                 Canvas(Modifier.size(120.dp, 126.dp)) {
                     drawPet(geometry, spec, celebrate, 1f, celebrate.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
+                }
+            }
+        }
+    }
+}
+
+/** The paywall's hello (D1): a one-off wave with ^ ^ eyes, arm out and arm up, on a happy pet. */
+@Preview(name = "Hello wave", widthDp = 420)
+@Composable
+internal fun PetHelloWavePreview(spec: PetSpec = PetSpecs.Bun) {
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            listOf(0.25f, 0.45f, 1.35f).forEach { sec ->
+                val geometry = rememberPetGeometry(spec)
+                val motion = remember(sec) { PetMotion().apply { showWaveFrame(sec) } }
+                val happy = Mood.HAPPY.spec()
+                Canvas(Modifier.size(120.dp, 126.dp)) {
+                    drawPet(geometry, spec, happy, 1f, happy.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
                 }
             }
         }

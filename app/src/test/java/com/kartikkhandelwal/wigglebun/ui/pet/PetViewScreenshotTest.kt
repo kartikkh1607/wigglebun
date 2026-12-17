@@ -82,6 +82,30 @@ class PetViewScreenshotTest {
         composeRule.onRoot().captureRoboImage("pet_celebrations_$name.png")
     }
 
+    /** The paywall's hello (D1): a one-off wave with ^ ^ eyes, on every pet (its arm out, then up). */
+    @Test fun helloWaveBun() = captureHelloWave(PetSpecs.Bun, "bun")
+
+    @Test fun helloWavePip() = captureHelloWave(PetSpecs.Pip, "pip")
+
+    @Test fun helloWaveToast() = captureHelloWave(PetSpecs.Toast, "toast")
+
+    @Test fun helloWaveNimbus() = captureHelloWave(PetSpecs.Nimbus, "nimbus")
+
+    @Test fun helloWaveChai() = captureHelloWave(PetSpecs.Chai, "chai")
+
+    @Test fun helloWaveEmber() = captureHelloWave(PetSpecs.Ember, "ember")
+
+    @Test fun helloWaveSprig() = captureHelloWave(PetSpecs.Sprig, "sprig")
+
+    @Test fun helloWaveComet() = captureHelloWave(PetSpecs.Comet, "comet")
+
+    private fun captureHelloWave(spec: PetSpec, name: String) {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) { PetHelloWavePreview(spec) }
+        }
+        composeRule.onRoot().captureRoboImage("pet_hello_wave_$name.png")
+    }
+
     /** Mood moments (A6): a greeting's stretch, its yawn, a sigh. */
     @Test fun moodMomentsBun() = captureMoments(PetSpecs.Bun, "bun")
 
