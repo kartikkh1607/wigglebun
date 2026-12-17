@@ -14,6 +14,7 @@
     <string name="pet_name_chai">Chai</string>
     <string name="pet_name_ember">Ember</string>
     <string name="pet_name_sprig">Sprig</string>
+    <string name="pet_name_comet">Comet</string>
     <!-- One line about each pet (Collection sheet) -->
     <string name="pet_blurb_bun">A cosy bun who loves a good stretch.</string>
     <string name="pet_blurb_pip">A chirpy bird who hops up for every break.</string>
@@ -21,6 +22,7 @@
     <string name="pet_blurb_nimbus">A soft little cloud who floats along with you.</string>
     <string name="pet_blurb_chai">A warm little clay cup that steams when it\'s happy.</string>
     <string name="pet_blurb_sprig">A little radish whose leaves perk up every time you move.</string>
+    <string name="pet_blurb_comet">A little star with a swishy tail who twinkles at every break.</string>
     <string name="pet_blurb_ember">A little flame you can\'t buy: it comes to you after a 14-day streak.</string>
 
     <!-- Pet accessibility labels; %1$s is the pet's name -->

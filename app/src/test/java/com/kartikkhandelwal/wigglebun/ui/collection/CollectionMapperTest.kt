@@ -23,9 +23,9 @@ class CollectionMapperTest {
     @Test
     fun gridListsEveryPetCheapestFirstWithItsStatus() {
         val s = state(setOf(PetId.BUN, PetId.TOAST), active = PetId.TOAST, sparks = 0)
-        assertEquals(listOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI, PetId.SPRIG, PetId.EMBER), s.pets.map { it.id })
-        assertEquals(listOf(PetStatus.OWNED, PetStatus.LOCKED, PetStatus.ACTIVE, PetStatus.LOCKED, PetStatus.LOCKED, PetStatus.LOCKED, PetStatus.LOCKED), s.pets.map { it.status })
-        assertEquals(listOf(0, 75, 150, 300, 450, 600, 0), s.pets.map { it.price })
+        assertEquals(listOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI, PetId.SPRIG, PetId.COMET, PetId.EMBER), s.pets.map { it.id })
+        assertEquals(listOf(PetStatus.OWNED, PetStatus.LOCKED, PetStatus.ACTIVE, PetStatus.LOCKED, PetStatus.LOCKED, PetStatus.LOCKED, PetStatus.LOCKED, PetStatus.LOCKED), s.pets.map { it.status })
+        assertEquals(listOf(0, 75, 150, 300, 450, 600, 800, 0), s.pets.map { it.price })
         assertNull(s.sheet)
     }
 
@@ -40,7 +40,7 @@ class CollectionMapperTest {
 
     @Test
     fun pricesLiveInOnePlace() {
-        assertEquals(listOf(0, 75, 150, 300, 450, null, 600), PetId.entries.map(PetPrices::of))
+        assertEquals(listOf(0, 75, 150, 300, 450, null, 600, 800), PetId.entries.map(PetPrices::of))
         assertEquals("unlock:pip", PetPrices.unlockKey(PetId.PIP))
         assertEquals(PetId.NIMBUS, PetPrices.petForUnlockKey("unlock:nimbus"))
         assertNull(PetPrices.petForUnlockKey("break:2026-10-28:WALK"))
@@ -120,7 +120,7 @@ class CollectionMapperTest {
         assertEquals(14, rich.pets.last().streakDays)
         assertEquals(PetId.EMBER, rich.pets.last().id)
         // Every sparks pet adopted: no next pet to save for, even though Ember is still locked.
-        val sparksPets = setOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI, PetId.SPRIG)
+        val sparksPets = setOf(PetId.BUN, PetId.PIP, PetId.TOAST, PetId.NIMBUS, PetId.CHAI, PetId.SPRIG, PetId.COMET)
         assertNull(state(sparksPets, PetId.BUN, 0).nextPet)
 
         assertEquals(setOf(PetId.BUN), PetPrices.ownedPets(listOf("unlock:ember"), emptyList()))

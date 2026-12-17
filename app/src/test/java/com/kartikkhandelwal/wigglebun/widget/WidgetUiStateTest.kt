@@ -73,6 +73,7 @@ class WidgetUiStateTest {
         assertEquals(R.drawable.chai_mood_stiff, WidgetUiState.from(status(Mood.STIFF, 60), PetId.CHAI, "Chai").petImage)
         assertEquals(R.drawable.ember_mood_stiff, WidgetUiState.from(status(Mood.STIFF, 60), PetId.EMBER, "Ember").petImage)
         assertEquals(R.drawable.sprig_mood_stiff, WidgetUiState.from(status(Mood.STIFF, 60), PetId.SPRIG, "Sprig").petImage)
+        assertEquals(R.drawable.comet_mood_stiff, WidgetUiState.from(status(Mood.STIFF, 60), PetId.COMET, "Comet").petImage)
     }
 
     /** Every pet × mood has its own image, so no pet ever shows another pet's art. */

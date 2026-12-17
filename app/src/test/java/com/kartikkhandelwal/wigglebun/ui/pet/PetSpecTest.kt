@@ -75,7 +75,7 @@ class PetSpecTest {
 
     @Test
     fun collectionPetsShareBunsSystem() {
-        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember, PetSpecs.Sprig).forEach { pet ->
+        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember, PetSpecs.Sprig, PetSpecs.Comet).forEach { pet ->
             assertEquals(bun.fillTop(0.55f), pet.fillTop(0.55f), 0.01f)
             assertEquals(bun.feet, pet.feet)
             assertEquals(bun.eyeLeft, pet.eyeLeft)
@@ -182,5 +182,16 @@ class PetSpecTest {
         assertTrue(leaves.wiltDeg > 0f)
         assertTrue(sprig.bodyColor != PetGrey)
         PetId.entries.filter { it != PetId.SPRIG }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != sprig.bodyColor) }
+    }
+
+    /** C4: only Comet has a tail and sparkles; its blue is its own; its shrug arms move clear of the points. */
+    @Test
+    fun cometHasTheOnlyTail() {
+        assertEquals(listOf(PetId.COMET), PetId.entries.filter { PetSpecs.of(it).tail != null })
+        val comet = PetSpecs.Comet
+        assertTrue(comet.tail!!.sparkles.isNotEmpty())
+        assertTrue(comet.bodyColor != PetGrey)
+        PetId.entries.filter { it != PetId.COMET }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != comet.bodyColor) }
+        assertEquals(setOf(ArmPose.Shrug), comet.poseArmOffsets.keys)
     }
 }

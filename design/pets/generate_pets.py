@@ -1,4 +1,4 @@
-"""Generates Pip / Toast / Nimbus / Chai / Ember / Sprig assets in Bun's layer system (viewBox 0 0 200 210)."""
+"""Generates Pip / Toast / Nimbus / Chai / Ember / Sprig / Comet assets in Bun's layer system (viewBox 0 0 200 210)."""
 import cairosvg, os, sys, json
 OUT = sys.argv[1]
 INK="#2B2A3A"; GREY="#E9E5DE"; CHEEK="#F7A58B"; SWEAT="#7FB8F5"; ZCOL="#B9A3F0"
@@ -73,7 +73,21 @@ PETS = {
    arms_side=ARMS_SIDE,
    arms_up='<ellipse cx="34" cy="86" rx="10" ry="19" transform="rotate(-30 34 86)"/><ellipse cx="166" cy="86" rx="10" ry="19" transform="rotate(30 166 86)"/>',
    sweat=(152, 74), z=(156, 30)),
+ # Comet: a rounded five-point star (a round belly fills the notch between the lower points, so the
+ # feet stay under the body) with a short tail streaming off to the upper left (TAIL), which swishes
+ # while idle; sparkles (SPARKLES) twinkle around it when celebrating. Arms come out from the sides.
+ "comet": dict(name="Comet", color="#8EC5F0", edge="#6FAEE3", cheek="#F49AB0",
+   sil='<path d="M108.1 50.8 L121.1 71.4 Q127.0 80.8 137.8 83.5 L161.4 89.5 Q176.1 93.3 166.4 105.0 L150.9 123.6 Q143.7 132.2 144.5 143.3 L146.0 167.6 Q147.0 182.7 132.9 177.1 L110.3 168.1 Q100.0 164.0 89.7 168.1 L67.1 177.1 Q53.0 182.7 54.0 167.6 L55.5 143.3 Q56.3 132.2 49.1 123.6 L33.6 105.0 Q23.9 93.3 38.6 89.5 L62.2 83.5 Q73.0 80.8 78.9 71.4 L91.9 50.8 Q100.0 38.0 108.1 50.8 Z"/><ellipse cx="100" cy="168" rx="32" ry="18"/>',
+   arms_side=ARMS_SIDE,
+   arms_up='<ellipse cx="26" cy="124" rx="9" ry="18" transform="rotate(-52 26 124)"/><ellipse cx="174" cy="124" rx="9" ry="18" transform="rotate(52 174 124)"/>',
+   sweat=(156, 66), z=(160, 38)),
 }
+TAIL = '<path d="M70 76 C58 62 44 52 28 46 Q16 42 20 54 C30 70 44 84 60 92 Z"/>'
+TAIL_COLOR, TAIL_DRAINED = "#CFE6FA", "#ECE9E3"
+SPARKLE = 'M0 -9 Q1.5 -1.5 9 0 Q1.5 1.5 0 9 Q-1.5 1.5 -9 0 Q-1.5 -1.5 0 -9 Z'
+SPARKLES = [(28, 58, 1.0), (172, 46, 0.8), (182, 150, 0.9), (18, 154, 0.7)]
+def sparkles_svg():
+    return '<g id="sparkles" fill="#FFC857">' + "".join(f'<path d="{SPARKLE}" transform="translate({x} {y}) scale({k})"/>' for x, y, k in SPARKLES) + '</g>' 
 LEAF_COLOR, LEAF_DRAINED = "#8CCB7E", "#D9D4CB"
 LEAVES = [(84, 26, 8, 17, -32), (100, 20, 8.5, 19, 0), (116, 26, 8, 17, 32)]  # cx, cy, rx, ry, rotation
 LEAF_BASE = (100, 42)
@@ -124,10 +138,14 @@ def mood_svg(key, mood):
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210" width="400" height="420">',
          f'<defs><clipPath id="sil">{p["sil"]}</clipPath><clipPath id="filled"><rect y="{fill_top}" width="200" height="210"/></clipPath></defs>']
     if m.get("confetti"): s.append(CONFETTI)
+    if key == "comet" and mood == "celebrate": s.append(sparkles_svg())
     # Feet stay planted; everything else leans around (100, 192).
     s.append(f'<g id="feet" fill="{feet}">{FEET}</g>')
     s.append(f'<g transform="rotate({m["lean"]} 100 192)">')
     if key == "sprig": s.append(leaves_svg(m["energy"]))
+    if key == "comet":
+        tail_col = TAIL_COLOR if fill_top < 128 else TAIL_DRAINED
+        s.append(f'<g id="tail" fill="{tail_col}">{TAIL}</g>')
     s.append(f'<g id="arms_{m["arms"]}" fill="{arms_col}">{arms}</g>')
     s.append(f'<g id="silhouette" clip-path="url(#sil)"><rect width="200" height="210" fill="{GREY}"/>'
              f'<rect y="{fill_top}" width="200" height="210" fill="{p["color"]}"/>')
@@ -166,6 +184,7 @@ def base_svg(key):
     if key == "chai": s.append(STEAM)
     if key == "ember": s.append(f'<g id="flame" fill="{FLAME_COLOR}">{FLAME_CORE}</g>')
     if key == "sprig": s.insert(3, leaves_svg(1.0))
+    if key == "comet": s.insert(3, f'<g id="tail" fill="{TAIL_COLOR}">{TAIL}</g>')
     s.append(EYES["dots"]); s.append(CHEEKS.replace(CHEEK, p.get("cheek", CHEEK)))
     s.append(PIP_MOUTHS["closed"] if key == "pip" else MOUTHS["smile"])
     s.append('</svg>')

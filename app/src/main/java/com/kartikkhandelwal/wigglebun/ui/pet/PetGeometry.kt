@@ -96,6 +96,10 @@ internal class PetGeometry(
     /** Sprig's leaves, one path each, so each can wilt on its own side. */
     val leaves: List<Path> = spec.leaves?.leaves?.map { ovals(listOf(it)) }.orEmpty()
 
+    /** Comet's tail, and one four-point sparkle (centred on 0, 0) for its celebration. */
+    val tail: Path? = spec.tail?.let { parse(it.path) }
+    val sparkle: Path? = spec.tail?.let { parse(SPARKLE) }
+
     /** Ember's flame core. */
     val flameCore: Path? = spec.flame?.let { parse(it.path) }
 
@@ -108,6 +112,9 @@ internal class PetGeometry(
     val mouthStroke = Stroke(width = 3f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
     internal companion object {
+        /** A four-point twinkle, 18 viewBox units across, centred on (0, 0). */
+        const val SPARKLE = "M0 -9 Q1.5 -1.5 9 0 Q1.5 1.5 0 9 Q-1.5 1.5 -9 0 Q-1.5 -1.5 0 -9 Z"
+
         fun parse(pathData: String): Path = PathParser().parsePathString(pathData).toPath()
 
         /**

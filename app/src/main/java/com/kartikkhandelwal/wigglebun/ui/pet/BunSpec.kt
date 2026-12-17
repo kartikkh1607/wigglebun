@@ -67,6 +67,7 @@ object PetSpecs {
     val Chai: PetSpec get() = ChaiSpec
     val Ember: PetSpec get() = EmberSpec
     val Sprig: PetSpec get() = SprigSpec
+    val Comet: PetSpec get() = CometSpec
 
     fun of(pet: PetId): PetSpec = when (pet) {
         PetId.BUN -> Bun
@@ -76,5 +77,6 @@ object PetSpecs {
         PetId.CHAI -> Chai
         PetId.EMBER -> Ember
         PetId.SPRIG -> Sprig
+        PetId.COMET -> Comet
     }
 }

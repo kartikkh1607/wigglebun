@@ -59,6 +59,28 @@ data class FlameSpec(val path: String, val base: Offset, val coloredAbove: Float
 @Immutable
 data class LeavesSpec(val leaves: List<OvalSpec>, val base: Offset, val wiltDeg: Float, val color: Color, val drainedColor: Color)
 
+/** One twinkle around a celebrating Comet: where it sits and how big ([TailSpec.sparkles]). */
+@Immutable
+data class SparkleSpec(val x: Float, val y: Float, val scale: Float)
+
+/**
+ * A comet's tail (Comet): [path] (absolute viewBox data) drawn behind the body, in [color] while
+ * the fill is above [coloredAbove] (as the arms) and [drainedColor] after. It swishes about
+ * [pivot] by up to [swishDeg] while idle ([MoodSpec.extra]; half when tired, still when stiff or
+ * asleep), and when celebrating [sparkles] twinkle around the pet in [sparkleColor].
+ */
+@Immutable
+data class TailSpec(
+    val path: String,
+    val pivot: Offset,
+    val swishDeg: Float,
+    val coloredAbove: Float,
+    val color: Color,
+    val drainedColor: Color,
+    val sparkles: List<SparkleSpec>,
+    val sparkleColor: Color,
+)
+
 /**
  * Everything needed to draw one pet with [PetView]. All coordinates are in the pet's SVG
  * viewBox (0 0 200 210 for every pet so far). Face shapes ([EyeShape], [MouthShape]) are
@@ -94,6 +116,7 @@ data class PetSpec(
     val steam: SteamSpec? = null,
     val flame: FlameSpec? = null,
     val leaves: LeavesSpec? = null,
+    val tail: TailSpec? = null,
 
     val bodyColor: Color,
     val bodyEdgeColor: Color,
