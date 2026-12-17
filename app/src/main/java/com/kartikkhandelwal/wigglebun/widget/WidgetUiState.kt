@@ -6,6 +6,8 @@ import com.kartikkhandelwal.wigglebun.domain.model.BreakType
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
 import com.kartikkhandelwal.wigglebun.domain.sitting.SitStatus
+import com.kartikkhandelwal.wigglebun.ui.home.TimeOfDay
+import java.time.ZoneId
 
 /** What the home-screen widget shows (CLAUDE.md §8). One static PNG per mood per pet: Glance can't animate. */
 data class WidgetUiState(
@@ -17,8 +19,13 @@ data class WidgetUiState(
     val petName: String,
     /** Opened by the medium widget's "Take a break" button. */
     val suggestedBreak: BreakType,
+    /** By the phone's clock when the widget was drawn, as Home's room (not the work hours). */
+    val timeOfDay: TimeOfDay = TimeOfDay.Afternoon,
 ) {
     val isSleeping: Boolean get() = minutes == null
+
+    /** The room behind the pet: the time of day's window, or the dusk room while asleep. */
+    internal val room: WidgetRoom get() = WidgetRoom.of(timeOfDay, asleep = isSleeping)
 
     /** The same pet asleep with no timer, as outside work hours: what a locked app shows. */
     fun asleep(): WidgetUiState = copy(mood = Mood.SLEEPING, minutes = null)
@@ -32,12 +39,14 @@ data class WidgetUiState(
             pet: PetId,
             petName: String,
             enabledBreaks: List<BreakType> = BreakType.entries,
+            zone: ZoneId = ZoneId.systemDefault(),
         ): WidgetUiState = WidgetUiState(
             mood = widgetMood(status),
             minutes = if (status.isWorkTime) status.sitMinutes else null,
             pet = pet,
             petName = petName,
             suggestedBreak = BreakType.suggestedFor(status.now.epochSecond / 60, enabledBreaks),
+            timeOfDay = TimeOfDay.of(status.now.atZone(zone).toLocalTime()),
         )
 
         /**

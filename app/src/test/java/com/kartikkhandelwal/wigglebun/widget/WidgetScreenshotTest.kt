@@ -62,6 +62,30 @@ class WidgetScreenshotTest {
     @Test
     fun mediumSleeping() = capture("medium_sleeping", WidgetPreviewStates.Sleeping, WigglebunWidget.MEDIUM)
 
+    // ---- Bun's room: the window follows the time of day (the afternoon is the default above). ----
+
+    @Test
+    fun smallMorning() = capture("small_morning", WidgetPreviewStates.MorningHappy, WigglebunWidget.SMALL)
+
+    @Test
+    fun mediumMorning() = capture("medium_morning", WidgetPreviewStates.MorningHappy, WigglebunWidget.MEDIUM)
+
+    @Test
+    fun mediumEvening() = capture("medium_evening", WidgetPreviewStates.EveningTired, WigglebunWidget.MEDIUM)
+
+    @Test
+    fun smallNight() = capture("small_night", WidgetPreviewStates.NightStiff, WigglebunWidget.SMALL)
+
+    @Test
+    fun mediumNight() = capture("medium_night", WidgetPreviewStates.NightStiff, WigglebunWidget.MEDIUM)
+
+    @Test
+    fun smallSleeping() = capture("small_sleeping", WidgetPreviewStates.Sleeping, WigglebunWidget.SMALL)
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun smallSleepingFontScale200() = capture("small_sleeping_font_2_0", WidgetPreviewStates.Sleeping, WigglebunWidget.SMALL)
+
     /** M8: a collection pet on the widget (its own images, same ground line as Bun). */
     @Test
     fun smallToastHappy() = capture("small_toast_happy", WidgetPreviewStates.ToastHappy, WigglebunWidget.SMALL)

@@ -4,17 +4,20 @@ import com.kartikkhandelwal.wigglebun.R
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
 import com.kartikkhandelwal.wigglebun.domain.sitting.SitStatus
+import com.kartikkhandelwal.wigglebun.ui.home.TimeOfDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 
 class WidgetUiStateTest {
 
-    private fun status(mood: Mood, sitMinutes: Long, isWorkTime: Boolean = true) = SitStatus(
-        now = Instant.parse("2026-10-27T10:00:00Z"),
+    private fun status(mood: Mood, sitMinutes: Long, isWorkTime: Boolean = true, now: Instant = Instant.parse("2026-10-27T10:00:00Z")) = SitStatus(
+        now = now,
         isWorkTime = isWorkTime,
         sitDuration = Duration.ofMinutes(sitMinutes),
         intervalMinutes = 45,
@@ -81,5 +84,39 @@ class WidgetUiStateTest {
     fun everyPetAndMoodHasADistinctImage() {
         val images = PetId.entries.flatMap { pet -> Mood.entries.map { mood -> WidgetUiState.moodImage(pet, mood) } }
         assertEquals(PetId.entries.size * Mood.entries.size, images.toSet().size)
+    }
+
+    // ---- Bun's room: the window follows the phone's clock, the room dims to dusk while asleep. ----
+
+    private fun roomAt(time: String, zone: ZoneId = ZoneOffset.UTC, isWorkTime: Boolean = true) = WidgetUiState.from(
+        status(if (isWorkTime) Mood.HAPPY else Mood.SLEEPING, sitMinutes = 5, isWorkTime = isWorkTime, now = Instant.parse("2026-10-27T${time}Z")),
+        PetId.BUN,
+        "Bun",
+        zone = zone,
+    )
+
+    @Test
+    fun roomFollowsTheTimeOfDayLikeHome() {
+        assertEquals(TimeOfDay.Morning, roomAt("09:30:00").timeOfDay)
+        assertEquals(WidgetRoom.MORNING, roomAt("09:30:00").room)
+        assertEquals(WidgetRoom.AFTERNOON, roomAt("13:00:00").room)
+        assertEquals(WidgetRoom.EVENING, roomAt("17:30:00").room)
+        assertEquals(WidgetRoom.NIGHT, roomAt("23:00:00").room)
+    }
+
+    /** The phone's own zone decides the time of day, not UTC. */
+    @Test
+    fun roomUsesThePhonesZone() {
+        // 13:00 UTC is 18:30 in India: evening.
+        assertEquals(WidgetRoom.EVENING, roomAt("13:00:00", zone = ZoneId.of("Asia/Kolkata")).room)
+    }
+
+    /** Asleep (outside work hours or locked), the room is the locked Home's dusk room at any hour. */
+    @Test
+    fun asleepIsTheDuskRoom() {
+        assertEquals(WidgetRoom.ASLEEP, roomAt("13:00:00", isWorkTime = false).room)
+        assertEquals(WidgetRoom.ASLEEP, roomAt("13:00:00").asleep().room)
+        assertEquals(R.drawable.widget_room_small_dusk, WidgetRoom.ASLEEP.small)
+        assertEquals(R.drawable.widget_room_medium, WidgetRoom.NIGHT.medium)
     }
 }

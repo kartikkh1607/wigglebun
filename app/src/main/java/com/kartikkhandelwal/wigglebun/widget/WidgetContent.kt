@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
 import androidx.glance.ImageProvider
@@ -11,6 +13,7 @@ import androidx.glance.LocalContext
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.background
 import androidx.glance.color.ColorProvider as DayNightColor
 import androidx.glance.layout.Alignment
@@ -19,9 +22,9 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.size
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.width
@@ -39,46 +42,144 @@ import com.kartikkhandelwal.wigglebun.R
 import com.kartikkhandelwal.wigglebun.domain.model.BreakType
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
+import com.kartikkhandelwal.wigglebun.ui.home.TimeOfDay
 import com.kartikkhandelwal.wigglebun.ui.theme.Dimens
 import com.kartikkhandelwal.wigglebun.ui.theme.Ink
 import com.kartikkhandelwal.wigglebun.ui.theme.InkMuted
 
 /**
  * Widget UI (CLAUDE.md §8). Stateless, so previews and screenshot tests can render it.
- * Small (2×2): pet + minutes, tap opens the app. Medium (4×2): adds a "Take a break" button.
+ * Small (2×2): Bun's room with the minutes on a pill, tap opens the app. Medium (4×2): a room tile
+ * on the left and the minutes with a "Take a break" button on the white card.
  */
 @Composable
 fun WidgetContent(state: WidgetUiState, medium: Boolean) {
     val context = LocalContext.current
     val fit = WidgetTextFit.of(context.resources.configuration.fontScale)
+    // Shape drawables, not cornerRadius(): that one is ignored below Android 12. Their corner is the
+    // system's widget radius on Android 12+ (values-v31/dimens.xml).
+    val background = if (medium) R.drawable.widget_background else state.room.small
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
-            // A shape drawable, not cornerRadius(): that one is ignored below Android 12.
-            .background(ImageProvider(R.drawable.widget_background))
-            .padding(if (fit == WidgetTextFit.HUGE) Dimens.Widget.PaddingHugeText else Dimens.Widget.Padding)
+            .appWidgetBackground()
+            .background(ImageProvider(background))
             .clickable(openApp(context)),
-        contentAlignment = Alignment.Center,
     ) {
-        if (medium) MediumContent(state, fit) else SmallContent(state)
+        if (medium) MediumContent(state, fit) else SmallContent(state, fit)
     }
 }
 
 @Composable
-private fun SmallContent(state: WidgetUiState) {
-    Column(
-        modifier = GlanceModifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PetImage(state, GlanceModifier.fillMaxWidth().defaultWeight())
-        Text(
-            text = timeText(LocalContext.current, state),
-            style = labelStyle(Ink, FontWeight.Bold, TextAlign.Center),
-            maxLines = 1,
-        )
+private fun SmallContent(state: WidgetUiState, fit: WidgetTextFit) {
+    val context = LocalContext.current
+    Box(modifier = GlanceModifier.fillMaxSize()) {
+        RoomWindow(state.room)
+        Rug(state.room, Dimens.Widget.SmallRugWidth, Dimens.Widget.SmallRugHeight, Dimens.Widget.SmallRugBottom)
+        StandingPet(state, Dimens.Widget.SmallPetHeight, Dimens.Widget.SmallPetBottom)
+        Box(
+            modifier = GlanceModifier.fillMaxSize().padding(bottom = Dimens.Widget.PillBottom),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            // From 160% font the pill hugs its text, so "32 min" never runs out of room.
+            val horizontal = if (fit == WidgetTextFit.HUGE) Dimens.Widget.PillPaddingHorizontalHugeText else Dimens.Widget.PillPaddingHorizontal
+            Box(
+                modifier = GlanceModifier
+                    .background(ImageProvider(R.drawable.widget_pill))
+                    .padding(horizontal = horizontal, vertical = Dimens.Widget.PillPaddingVertical),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = timeText(context, state),
+                    style = labelStyle(Ink, FontWeight.Bold, TextAlign.Center),
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
+
+/**
+ * The room tile: wall, lower wall and floor come from [WidgetRoom]'s background drawable; the
+ * window, the rug and the pet are stacked over it, each placed from the tile's top or bottom.
+ */
+@Composable
+private fun RoomTile(state: WidgetUiState, fit: WidgetTextFit) {
+    val large = fit == WidgetTextFit.LARGE
+    val width = if (large) Dimens.Widget.MediumRoomWidthLargeText else Dimens.Widget.MediumRoomWidth
+    Box(
+        modifier = GlanceModifier
+            .width(width)
+            .fillMaxHeight()
+            .background(ImageProvider(state.room.medium)),
+    ) {
+        RoomWindow(state.room)
+        if (large) {
+            Rug(state.room, Dimens.Widget.MediumRugWidthLargeText, Dimens.Widget.MediumRugHeightLargeText, Dimens.Widget.MediumRugBottomLargeText)
+            StandingPet(state, Dimens.Widget.MediumPetHeightLargeText, Dimens.Widget.MediumPetBottomLargeText)
+        } else {
+            Rug(state.room, Dimens.Widget.MediumRugWidth, Dimens.Widget.MediumRugHeight, Dimens.Widget.MediumRugBottom)
+            StandingPet(state, Dimens.Widget.MediumPetHeight, Dimens.Widget.MediumPetBottom)
+        }
+    }
+}
+
+/** A small window high on the wall: a white frame round the time of day's sky, as on Home. */
+@Composable
+private fun RoomWindow(room: WidgetRoom) {
+    Box(
+        modifier = GlanceModifier.fillMaxSize().padding(start = Dimens.Widget.WindowInset, top = Dimens.Widget.WindowInset),
+        contentAlignment = Alignment.TopStart,
+    ) {
+        Box(
+            modifier = GlanceModifier
+                .size(Dimens.Widget.WindowWidth, Dimens.Widget.WindowHeight)
+                .background(fixed(room.palette.windowFrame))
+                .padding(Dimens.Widget.WindowFrame),
+        ) {
+            Box(modifier = GlanceModifier.fillMaxSize().background(fixed(room.palette.sky))) {}
+        }
+    }
+}
+
+/** The rug the pet stands on: its edge colour with the rug inset by [Dimens.Widget.RugEdge]. */
+@Composable
+private fun Rug(room: WidgetRoom, width: Dp, height: Dp, bottom: Dp) {
+    Box(
+        modifier = GlanceModifier.fillMaxSize().padding(bottom = bottom),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        Box(modifier = GlanceModifier.size(width, height), contentAlignment = Alignment.Center) {
+            Oval(room.palette.rugEdge, GlanceModifier.size(width, height))
+            Oval(room.palette.rug, GlanceModifier.size(width - Dimens.Widget.RugEdge * 2, height - Dimens.Widget.RugEdge * 2))
+        }
+    }
+}
+
+@Composable
+private fun Oval(color: Color, modifier: GlanceModifier) {
+    Image(
+        provider = ImageProvider(R.drawable.widget_oval),
+        contentDescription = null,
+        contentScale = ContentScale.FillBounds,
+        colorFilter = ColorFilter.tint(fixed(color)),
+        modifier = modifier,
+    )
+}
+
+/** The pet at [height], its feet on the rug: [bottom] is from the tile's bottom to the image's. */
+@Composable
+private fun StandingPet(state: WidgetUiState, height: Dp, bottom: Dp) {
+    Box(
+        modifier = GlanceModifier.fillMaxSize().padding(bottom = bottom),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        PetImage(state, GlanceModifier.size(height * PET_IMAGE_ASPECT, height))
+    }
+}
+
+/** Width over height of the widget's pet images (480×504). */
+private const val PET_IMAGE_ASPECT = 480f / 504f
 
 /**
  * How the medium widget makes room for the user's font size. The text is never shrunk below it;
@@ -113,12 +214,13 @@ internal enum class WidgetTextFit {
 private fun MediumContent(state: WidgetUiState, fit: WidgetTextFit) {
     val context = LocalContext.current
     Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        if (fit != WidgetTextFit.HUGE) {
-            val petWidth = if (fit == WidgetTextFit.LARGE) Dimens.Widget.MediumPetWidthLargeText else Dimens.Widget.MediumPetWidth
-            PetImage(state, GlanceModifier.width(petWidth).fillMaxHeight())
-            Spacer(GlanceModifier.width(Dimens.Widget.Gap))
-        }
-        Column(modifier = GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
+        // From 160% font the room gives way and the text gets the whole card.
+        if (fit != WidgetTextFit.HUGE) RoomTile(state, fit)
+        val padding = if (fit == WidgetTextFit.HUGE) Dimens.Widget.PaddingHugeText else Dimens.Widget.Padding
+        Column(
+            modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(horizontal = padding, vertical = Dimens.Widget.PaddingHugeText),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (state.isSleeping) {
                 Text(text = context.getString(R.string.widget_sleeping_title), style = titleStyle(), maxLines = 1)
                 Text(text = context.getString(R.string.widget_asleep_detail), style = labelStyle(InkMuted), maxLines = 2)
@@ -214,6 +316,9 @@ internal fun WidgetMediumPreview() {
 internal object WidgetPreviewStates {
     val Happy = WidgetUiState(Mood.HAPPY, minutes = 8, pet = PetId.BUN, petName = "Bun", suggestedBreak = BreakType.NECK)
     val Tired = WidgetUiState(Mood.TIRED, minutes = 32, pet = PetId.BUN, petName = "Bun", suggestedBreak = BreakType.NECK)
+    val MorningHappy = Happy.copy(timeOfDay = TimeOfDay.Morning)
+    val EveningTired = Tired.copy(timeOfDay = TimeOfDay.Evening)
+    val NightStiff = WidgetUiState(Mood.STIFF, minutes = 52, pet = PetId.BUN, petName = "Bun", suggestedBreak = BreakType.STAND_UP, timeOfDay = TimeOfDay.Night)
     val Stiff = WidgetUiState(Mood.STIFF, minutes = 52, pet = PetId.BUN, petName = "Bun", suggestedBreak = BreakType.STAND_UP)
     val Sleeping = WidgetUiState(Mood.SLEEPING, minutes = null, pet = PetId.BUN, petName = "Bun", suggestedBreak = BreakType.STAND_UP)
     val ToastHappy = WidgetUiState(Mood.HAPPY, minutes = 8, pet = PetId.TOAST, petName = "Toast", suggestedBreak = BreakType.NECK)

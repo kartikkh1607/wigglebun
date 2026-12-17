@@ -6,7 +6,14 @@
     <color name="notification_accent">#FFE5603A</color>
     <!-- Widget shape drawables (Glance can't draw shapes from Compose colours); match ui/theme/Color.kt -->
     <color name="widget_card">#FFFFFFFF</color>
-    <color name="widget_card_edge">#FFEFE3D4</color>
     <color name="widget_button">#FFFFC857</color>
     <color name="widget_button_edge">#FFD69E2A</color>
+    <!-- Bun's room on the widget: RoomPalette.Day's wall, lower wall and floor (the same at every
+         time of day, as on Home), and RoomPalette.Dusk's for the pet asleep. WidgetRoomTest pins them. -->
+    <color name="widget_room_wall">#FFD6EBDA</color>
+    <color name="widget_room_wall_lower">#FFC8E2CF</color>
+    <color name="widget_room_floor">#FFF4E8D6</color>
+    <color name="widget_room_dusk_wall">#FFB9D3C2</color>
+    <color name="widget_room_dusk_wall_lower">#FFA9C8B4</color>
+    <color name="widget_room_dusk_floor">#FFE9DECD</color>
 </resources>

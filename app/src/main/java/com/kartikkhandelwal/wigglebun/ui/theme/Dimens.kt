@@ -87,16 +87,48 @@ object Dimens {
         val MediumMinWidth = 250.dp
         val MinHeight = 110.dp
         val Padding = 12.dp
-        val MediumPetWidth = 96.dp
-        val Gap = 10.dp
         // Medium text column must fit 110dp minus padding: title + label + gap + button.
         val ColumnGap = 6.dp
         val ButtonHeight = 32.dp
         val ButtonHorizontalPadding = 14.dp
 
-        // Large font sizes (WidgetTextFit): the text keeps the user's size, so the pet and the
-        // spacing give way. 130%: smaller pet; 200%: no pet, tighter padding.
-        val MediumPetWidthLargeText = 56.dp
+        // Bun's room (WidgetRoom): the pet stands on its rug, both placed from the tile's bottom,
+        // so a taller widget only adds wall. The pet's feet end 3.8% above its image's bottom edge
+        // (480×504 images), so each pet's bottom is its rug's centre less that.
+        /** The window on the wall: a white frame round the time of day's sky. */
+        val WindowWidth = 26.dp
+        val WindowHeight = 22.dp
+        val WindowFrame = 3.dp
+        val WindowInset = 10.dp
+
+        // Small: the pet over the rug, the minutes on a pill across the rug's front edge.
+        val SmallPetHeight = 70.dp
+        val SmallPetBottom = 29.dp
+        val SmallRugWidth = 66.dp
+        val SmallRugHeight = 16.dp
+        val SmallRugBottom = 23.dp
+        val PillBottom = 6.dp
+        val PillPaddingHorizontal = 10.dp
+        val PillPaddingVertical = 3.dp
+        val PillPaddingHorizontalHugeText = 4.dp
+
+        // Medium: a room tile on the left, the text column on the white card.
+        val MediumRoomWidth = 108.dp
+        val MediumPetHeight = 80.dp
+        val MediumPetBottom = 15.dp
+        val MediumRugWidth = 80.dp
+        val MediumRugHeight = 18.dp
+        val MediumRugBottom = 9.dp
+        val RugEdge = 2.dp
+
+        // Large font sizes (WidgetTextFit): the text keeps the user's size, so the room and the
+        // spacing give way. 130%: a narrower room tile and a smaller pet; 200%: no room, tighter padding.
+        val MediumRoomWidthLargeText = 72.dp
+        val MediumPetHeightLargeText = 60.dp
+        val MediumPetBottomLargeText = 13.dp
+        val MediumRugWidthLargeText = 60.dp
+        val MediumRugHeightLargeText = 14.dp
+        val MediumRugBottomLargeText = 8.dp
         val ColumnGapLargeText = 2.dp
         val PaddingHugeText = 8.dp
 
