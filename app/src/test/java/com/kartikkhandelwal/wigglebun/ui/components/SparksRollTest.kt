@@ -50,7 +50,7 @@ class SparksRollTest {
      * snapshot change is sent on at once: with the test clock paused nothing else would tell the
      * recomposer, and the next frame would still draw the old balance.
      */
-    private fun setSparks(value: Int) {
+    private fun changeBalance(value: Int) {
         sparks = value
         Snapshot.sendApplyNotifications()
     }
@@ -66,7 +66,7 @@ class SparksRollTest {
     @Test
     fun aGainRollsUpThroughTheNumbersInBetween() {
         show()
-        setSparks(45)
+        changeBalance(45)
         composeRule.mainClock.advanceTimeByFrame()
         assertEquals(30, shown)
         advance(SparkRoll.START_DELAY_MILLIS + SparkRoll.STEP_MILLIS * 4)
@@ -78,7 +78,7 @@ class SparksRollTest {
     @Test
     fun aSpendShowsTheNewNumberAtOnce() {
         show()
-        setSparks(5)
+        changeBalance(5)
         composeRule.mainClock.advanceTimeByFrame()
         assertEquals(5, shown)
     }
@@ -86,7 +86,7 @@ class SparksRollTest {
     @Test
     fun removeAnimationsShowsTheNewNumberAtOnce() {
         show(reducedMotion = true)
-        setSparks(80)
+        changeBalance(80)
         composeRule.mainClock.advanceTimeByFrame()
         assertEquals(80, shown)
     }
