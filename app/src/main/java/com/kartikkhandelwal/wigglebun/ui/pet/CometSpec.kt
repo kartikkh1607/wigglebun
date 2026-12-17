@@ -87,4 +87,6 @@ internal val CometSpec = PetSpec(
     sleepZAnchorLeft = Offset(29f, 44f),
     // HEAD on the top point.
     accessoryAnchors = AccessorySpecs.DefaultAnchors + (AccessorySlot.HEAD to AccessoryAnchor(Offset(100f, 48f), scale = 0.9f)),
+    // Its tap chirps and sigh (B2): a star: the deepest voice
+    voice = 0.6f,
 )
