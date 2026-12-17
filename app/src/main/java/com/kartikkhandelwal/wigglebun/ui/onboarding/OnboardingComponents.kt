@@ -23,7 +23,7 @@ import com.kartikkhandelwal.wigglebun.ui.theme.LocalSurface
 
 private val S = Dimens.Onboarding
 
-/** Wake-up, name, work hours, interval (the mockup's "Step 1 of 4"). */
+/** Name, work hours, interval and reminders (the mockup's "Step 1 of 4"); reminders only on Android 13+. */
 internal const val ONBOARDING_STEPS = 4
 
 /**

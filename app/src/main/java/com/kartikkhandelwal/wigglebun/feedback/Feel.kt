@@ -159,6 +159,7 @@ class FeelPlayer @Inject constructor(
         FeelSound.BunChirpMid -> R.raw.bun_chirp_2
         FeelSound.BunChirpLow -> R.raw.bun_chirp_3
         FeelSound.BreakStart -> R.raw.break_start
+        FeelSound.StepPop -> R.raw.step_pop
         FeelSound.Celebrate -> R.raw.celebrate
         FeelSound.Sparks -> R.raw.sparks
         FeelSound.Success -> R.raw.success
@@ -222,8 +223,9 @@ class Feel internal constructor(private val player: FeelPlayer?, private val hap
         haptic?.let { p.vibrate(it, Buzz.Reject) }
     }
 
-    fun play(sound: FeelSound) {
-        player?.play(sound)
+    /** [sound] alone, [delayMillis] from now (the policy is checked again when it plays). */
+    fun play(sound: FeelSound, delayMillis: Long = 0L) {
+        player?.play(sound, delayMillis)
     }
 
     /** Break celebration: sounds once per [breakKey]; the sparks sound only if [sparksGranted] > 0. */
