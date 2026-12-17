@@ -197,6 +197,7 @@ private fun DrawScope.drawBody(
 
     // Idle actions change the eyes: closed through a yawn, squeezed through a back rub. A pose's own eyes win.
     val eyes = pose?.eyes ?: when {
+        motion.happyEyes -> EyeShape.Happy
         motion.yawn > YAWN_EYES_CLOSED -> EyeShape.Closed
         motion.squeeze -> EyeShape.Squeeze
         else -> mood.eyes

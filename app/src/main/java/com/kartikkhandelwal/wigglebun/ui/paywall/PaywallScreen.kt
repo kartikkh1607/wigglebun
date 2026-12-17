@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import java.time.DayOfWeek
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -36,7 +39,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +52,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -64,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kartikkhandelwal.wigglebun.R
+import kotlinx.coroutines.delay
 import com.kartikkhandelwal.wigglebun.billing.FakePremiumRepository
 import com.kartikkhandelwal.wigglebun.billing.PaywallOptions
 import com.kartikkhandelwal.wigglebun.billing.PlanKind
@@ -182,6 +192,17 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 @Composable
 fun PaywallScreen(state: PaywallUiState, petName: String, actions: PaywallActions, modifier: Modifier = Modifier) {
     BackHandler(onBack = actions.onClose)
+    // The pet waves once per visit, a moment after the paywall opens, then idles (D1). Saved, so
+    // rotation doesn't wave again. With "Remove animations" (or in a screenshot) the pet stays still.
+    var waved by rememberSaveable { mutableStateOf(false) }
+    var waveSignal by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        if (!waved) {
+            delay(WAVE_DELAY_MILLIS)
+            waved = true
+            waveSignal++
+        }
+    }
     val fontScale = LocalDensity.current.fontScale
     val footerInPanel = fontScale > D.LargeFontScale
     OnSurface(Surfaces.Profile) {
@@ -194,7 +215,7 @@ fun PaywallScreen(state: PaywallUiState, petName: String, actions: PaywallAction
                     val scale = ((viewport - D.PanelNeed * fontScale) / D.SceneHeight).coerceIn(D.MinScale, 1f)
                     val sceneHeight = D.SceneHeight * scale
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        Scene(petName, scale, Modifier.fillMaxWidth().height(sceneHeight))
+                        Scene(petName, scale, waveSignal, Modifier.fillMaxWidth().height(sceneHeight))
                         SheetPanel(Modifier.fillMaxWidth().heightIn(min = viewport - sceneHeight)) {
                             Column(verticalArrangement = Arrangement.spacedBy(D.NudgeGap)) {
                                 // The whole name, on a second line if it needs one: this is the screen's
@@ -272,7 +293,7 @@ fun PaywallScreen(state: PaywallUiState, petName: String, actions: PaywallAction
 
 /** The sky: a soft halo, a few sparkles and the pet, whose feet the panel's rounded top covers. */
 @Composable
-private fun Scene(petName: String, scale: Float, modifier: Modifier) {
+private fun Scene(petName: String, scale: Float, waveSignal: Int, modifier: Modifier) {
     val sky = LocalSurface.current.background
     Box(modifier.background(sky)) {
         Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
@@ -293,6 +314,7 @@ private fun Scene(petName: String, scale: Float, modifier: Modifier) {
             mood = Mood.HAPPY,
             spec = PetSpecs.Bun,
             name = petName,
+            waveSignal = waveSignal,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 // Offset, not padding: the pet reaches below the sky and the panel covers its feet.
@@ -303,6 +325,9 @@ private fun Scene(petName: String, scale: Float, modifier: Modifier) {
 }
 
 private const val MOCKUP_CENTRE_X = 195f
+
+/** The wave starts once the screen has faded in. */
+private const val WAVE_DELAY_MILLIS = 350L
 
 /** A four-point sparkle: arms [radius] long with a waist of 0.3. */
 private fun DrawScope.sparkle(centre: Offset, radius: Float, color: Color) {
@@ -438,7 +463,25 @@ private fun PlanCard(option: PlanOption, selected: Boolean, enabled: Boolean, on
     val outline = if (selected) Ink else ButtonBorder
     // The badge and the card grow with the font, so the badge never sits on the plan's name.
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-    Box(modifier) {
+    // The picked plan rises a little and grows to 1.02× with a spring; the one before settles back
+    // (D1). Every plan lifts the same way, so the default is shown as picked and nothing more.
+    // Yearly starts lifted (selected by default). Read in graphicsLayer: no layout change, no
+    // recomposition per frame; with "Remove animations" the spring lands at once.
+    val lift = animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "planLift",
+    )
+    val liftPx = with(LocalDensity.current) { D.PlanLift.toPx() }
+    Box(
+        modifier.graphicsLayer {
+            val l = lift.value
+            translationY = -liftPx * l
+            val grow = 1f + (D.PlanLiftScale - 1f) * l
+            scaleX = grow
+            scaleY = grow
+        },
+    ) {
         ChunkySurface(
             shape = RoundedCornerShape(D.PlanRadius),
             faceColor = if (selected) PaywallPlanSelected else Card,

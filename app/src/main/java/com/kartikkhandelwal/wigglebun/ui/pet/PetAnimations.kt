@@ -172,6 +172,10 @@ internal class PetMotion(
     var waveArms: ArmPose? = null
         private set
 
+    /** A one-off wave outside a celebration has the eyes ^ ^ (true only while it runs). */
+    var happyEyes = false
+        private set
+
     /** Seconds since the pet entered CELEBRATE, or -1. */
     var celebrateSec = -1f
         private set
@@ -249,6 +253,8 @@ internal class PetMotion(
     private var sighAt = -1L
     private var greetAt = -1L
     private var reactionHopAt = -1L
+    private var waveRequested = false
+    private var waveAt = -1L
 
     /** 0 → 1 → 0 over one breath, eased (cosine). */
     val breath: Float get() = 0.5f - 0.5f * cos(TWO_PI * breathPhase)
@@ -300,6 +306,7 @@ internal class PetMotion(
             hopRequested = false
             reactionHopAt = nanos
         }
+        stepWaveRequest(nanos, posed)
         stepMoments(nanos, posed)
         stepJump()
 
@@ -423,6 +430,28 @@ internal class PetMotion(
         sigh = 1f
     }
 
+    /**
+     * One wave on the next frame, outside a celebration (the paywall says hello, D1): the
+     * celebration's [Celebration.Wave] (two small hops, a waving arm, a sway; [WAVE_SEC]) with
+     * ^ ^ eyes, then back to idling. It never repeats by itself. Ignored during a pose or a
+     * celebration; a running idle action stops, and the next one waits until the wave is over.
+     */
+    fun requestWave() {
+        waveRequested = true
+    }
+
+    private fun stepWaveRequest(nanos: Long, posed: Boolean) {
+        if (waveRequested) {
+            waveRequested = false
+            if (!posed && celebrateSec < 0f) {
+                waveAt = nanos
+                endIdle()
+                nextIdleAt = maxOf(nextIdleAt, nanos + (WAVE_SEC * NANOS_PER_SEC).toLong())
+            }
+        }
+        if (posed) waveAt = -1L
+    }
+
     /** One little hop on the next frame (Home: a break card was marked done). Ignored while celebrating. */
     fun requestHop() {
         hopRequested = true
@@ -483,7 +512,15 @@ internal class PetMotion(
         spinDeg = 0f
         swayDeg = 0f
         waveArms = null
+        happyEyes = false
         if (celebrateSec >= 0f && celebrate(celebration, celebrateSec)) return
+        if (waveAt >= 0) {
+            if (celebrate(Celebration.Wave, (lastNanos - waveAt) / NANOS_PER_SEC)) {
+                happyEyes = true
+                return
+            }
+            waveAt = -1L
+        }
         if (reactionHopAt >= 0) {
             val r = (lastNanos - reactionHopAt) / NANOS_PER_SEC
             if (r < HOP_SEC) {
@@ -535,6 +572,15 @@ internal class PetMotion(
             }
         }
         return true
+    }
+
+    /** Preview and screenshot frames: [sec] into a one-off wave ([requestWave]), with no frame loop. */
+    fun showWaveFrame(sec: Float) {
+        spinDeg = 0f
+        swayDeg = 0f
+        waveArms = null
+        happyEyes = celebrate(Celebration.Wave, sec)
+        if (!happyEyes) hop(-1f, HOP_HEIGHT)
     }
 
     /** Preview and screenshot frames: [sec] into a celebration of [kind], with no frame loop. */
