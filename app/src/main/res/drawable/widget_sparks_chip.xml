@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "+5 sparks" after the widget's Done: Home's spark reward chip (RewardChip), fully round. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_sparks_chip" />
+    <corners android:radius="100dp" />
+</shape>

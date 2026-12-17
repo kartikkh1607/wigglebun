@@ -18,7 +18,7 @@ data class WidgetUiState(
     /** The active pet (M8), drawn from its own images. */
     val pet: PetId,
     val petName: String,
-    /** Opened by the medium widget's "Take a break" button. */
+    /** Named on the medium widget's yellow button (opens its session) and marked by its Done. */
     val suggestedBreak: BreakType,
     /** By the phone's clock when the widget was drawn, as Home's room (not the work hours). */
     val timeOfDay: TimeOfDay = TimeOfDay.Afternoon,
@@ -31,6 +31,8 @@ data class WidgetUiState(
     val since: LocalTime? = null,
     /** Work days in a row that met the daily goal; the flame chip is hidden at 0, as on Home. */
     val streakDays: Int = 0,
+    /** Right after the widget's own Done (see [WidgetDone]): the celebration instead of the timer. */
+    val celebration: WidgetCelebration? = null,
 ) {
     val isSleeping: Boolean get() = minutes == null
 
@@ -41,10 +43,11 @@ data class WidgetUiState(
      * The same pet asleep with no timer, as outside work hours: what a locked app shows. The streak
      * is hidden too, so the locked widget stays as calm as the locked Home.
      */
-    fun asleep(): WidgetUiState = copy(mood = Mood.SLEEPING, minutes = null, progress = 0f, since = null, streakDays = 0)
+    fun asleep(): WidgetUiState = copy(mood = Mood.SLEEPING, minutes = null, progress = 0f, since = null, streakDays = 0, celebration = null)
 
+    /** The celebrate pose while the widget celebrates its Done; otherwise the mood's. */
     @get:DrawableRes
-    val petImage: Int get() = moodImage(pet, mood)
+    val petImage: Int get() = moodImage(pet, if (celebration != null && !isSleeping) Mood.CELEBRATE else mood)
 
     companion object {
         fun from(
@@ -54,6 +57,7 @@ data class WidgetUiState(
             enabledBreaks: List<BreakType> = BreakType.entries,
             zone: ZoneId = ZoneId.systemDefault(),
             streakDays: Int = 0,
+            celebration: WidgetCelebration? = null,
         ): WidgetUiState = WidgetUiState(
             mood = widgetMood(status),
             minutes = if (status.isWorkTime) status.sitMinutes else null,
@@ -64,6 +68,7 @@ data class WidgetUiState(
             progress = if (status.isWorkTime) status.sitFraction.coerceIn(0f, 1f) else 0f,
             since = if (status.isWorkTime) status.now.minus(status.sitDuration).atZone(zone).toLocalTime() else null,
             streakDays = streakDays,
+            celebration = celebration?.takeIf { status.isWorkTime },
         )
 
         /**

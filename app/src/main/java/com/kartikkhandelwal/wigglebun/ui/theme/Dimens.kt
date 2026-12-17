@@ -86,10 +86,16 @@ object Dimens {
         val SmallMinWidth = 110.dp
         val MediumMinWidth = 250.dp
         val MinHeight = 110.dp
-        val Padding = 12.dp
+        /** From here the medium widget has room for the "since" line above its 48 dp buttons. */
+        val MediumTallMinHeight = 130.dp
+        val Padding = 10.dp
         // Medium text column must fit 110dp less 8dp above and below: title + "since" line + bar + button.
-        val ButtonHeight = 32.dp
-        val ButtonHorizontalPadding = 14.dp
+        // The named break and the green Done: 48 dp touch targets (Google's widget quality guide).
+        val ButtonHeight = 48.dp
+        val ButtonHorizontalPadding = 6.dp
+        val DoneSize = 48.dp
+        val DoneIcon = 24.dp
+        val ButtonGap = 6.dp
 
         // Bun's room (WidgetRoom): the pet stands on its rug, both placed from the tile's bottom,
         // so a taller widget only adds wall. The pet's feet end 3.8% above its image's bottom edge
@@ -126,11 +132,12 @@ object Dimens {
         val FlameInset = 8.dp
 
         // Medium: a room tile on the left, the text column on the white card.
-        val MediumRoomWidth = 108.dp
-        val MediumPetHeight = 80.dp
+        // 96 dp leaves the narrowest medium widget (250 dp) room for the named break beside Done.
+        val MediumRoomWidth = 96.dp
+        val MediumPetHeight = 76.dp
         val MediumPetBottom = 15.dp
-        val MediumRugWidth = 80.dp
-        val MediumRugHeight = 18.dp
+        val MediumRugWidth = 74.dp
+        val MediumRugHeight = 17.dp
         val MediumRugBottom = 9.dp
         val RugEdge = 2.dp
 
@@ -144,6 +151,18 @@ object Dimens {
         val MediumRugBottomLargeText = 8.dp
         val ColumnGapLargeText = 2.dp
         val PaddingHugeText = 8.dp
+        /** Above and below the medium text column; less from 160% font, so the minutes and buttons fit 110 dp. */
+        val ColumnPaddingVertical = 8.dp
+        val ColumnPaddingVerticalHugeText = 2.dp
+
+        // The celebration after the widget's Done.
+        val CelebrateTitleSize = 16.sp
+        val CelebrateGap = 4.dp
+        val SegmentWidth = 14.dp
+        val SegmentHeight = 6.dp
+        val SegmentGap = 3.dp
+        val SparksPaddingHorizontal = 8.dp
+        val SparksPaddingVertical = 2.dp
 
         // Glance can't use bundled fonts, so the system font at the app's type sizes.
         val TitleSize = 20.sp
