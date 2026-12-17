@@ -77,7 +77,9 @@ class PetSpecTest {
     fun collectionPetsShareBunsSystem() {
         listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai, PetSpecs.Ember, PetSpecs.Sprig, PetSpecs.Comet).forEach { pet ->
             assertEquals(bun.fillTop(0.55f), pet.fillTop(0.55f), 0.01f)
-            assertEquals(bun.feet, pet.feet)
+            // Same ground line for every pet; only Comet stands its feet further out, under its points.
+            assertEquals(bun.feet.map { it.cy }, pet.feet.map { it.cy })
+            if (pet != PetSpecs.Comet) assertEquals(bun.feet, pet.feet)
             assertEquals(bun.eyeLeft, pet.eyeLeft)
             assertEquals(bun.mouthAnchor, pet.mouthAnchor)
             assertEquals(bun.pivot, pet.pivot)
