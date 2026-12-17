@@ -83,6 +83,29 @@ def sparks(style):
     return bells([f, f * 1.25, f * 1.5], 0.07, dur=0.28, decay=9)
 
 
+def celebrate_variant(n):
+    """B2: the celebrations that take turns with celebrate.ogg (never the same one twice in a row).
+    2: a bright chirp, then a quick rising run of four bells; 3: a double chirp and a falling-then-up sparkle."""
+    if n == 2:
+        c = chirp(600, "B")
+        b = bells([600 * r for r in (1.26, 1.5, 1.68, 2.0)], 0.11, dur=0.45)
+        return mix([(0, c), (0.28, b)], 1.05)
+    c1, c2 = chirp(560, "A"), chirp(700, "A")
+    b = bells([560 * r for r in (2.0, 1.5, 1.78, 2.38)], 0.13, dur=0.5)
+    return mix([(0, c1), (0.2, c2), (0.5, b)], 1.25)
+
+
+def sigh():
+    """B2: the pet's low sigh (Home, when its mood drops): a breathy out-breath over a soft falling hum."""
+    dur = 0.85
+    x = t(dur)
+    rng = np.random.default_rng(7)
+    breath = lowpass(rng.standard_normal(len(x)), 900) * 2.2
+    env = np.minimum(1, x / 0.12) * np.exp(-3.2 * x)
+    hum = note(330, dur, attack=0.06, decay=3.0, harm=(1.0, 0.2), glide=-0.3)
+    return breath * env * 0.5 + hum * 0.8
+
+
 def reminder_chirp():
     """B3: the break reminder's notification sound: the pet's two-note chirp, a beat, and a soft
     answering bell, so it reads as "Bun calling" and not as a message tone. About 0.7 s."""
@@ -137,6 +160,10 @@ def main(only=None):
         save(chirp(pitches[n], "A"), RAW / f"bun_chirp_{n}.ogg")
     save(celebrate("A"), RAW / "celebrate.ogg")
     save(sparks("A"), RAW / "sparks.ogg")
+    # B2: two more celebrations to take turns with celebrate.ogg, and the pet's sigh
+    save(celebrate_variant(2), RAW / "celebrate_2.ogg")
+    save(celebrate_variant(3), RAW / "celebrate_3.ogg")
+    save(sigh(), RAW / "sigh.ogg")
     # B3: the break reminder notification's own sound (on the break_reminders_chirp channel)
     save(reminder_chirp(), RAW / "reminder_chirp.ogg")
     # placeholders for the Kenney slots

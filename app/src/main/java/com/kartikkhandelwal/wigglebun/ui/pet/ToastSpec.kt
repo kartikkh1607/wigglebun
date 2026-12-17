@@ -70,4 +70,6 @@ internal val ToastSpec = PetSpec(
     sleepZAnchorLeft = Offset(13f, 36f),
     // HEAD on the top of the crust, which is wider than Bun's head.
     accessoryAnchors = AccessorySpecs.DefaultAnchors + (AccessorySlot.HEAD to AccessoryAnchor(Offset(100f, 40f), scale = 1.2f)),
+    // Its tap chirps and sigh: a touch lower and warmer (B2).
+    voice = 0.85f,
 )

@@ -219,7 +219,7 @@ private fun PetWithLine(
                         val size = coordinates.size
                         eyesInRoot = coordinates.localToRoot(Offset(size.width / 2f, size.height * H.PetEyesFraction))
                     }
-                    .bunTap(mood, petName),
+                    .bunTap(mood, petName, pet.voice),
             )
             if (line != null) SpeechBubble(stringResource(line.textRes))
         },

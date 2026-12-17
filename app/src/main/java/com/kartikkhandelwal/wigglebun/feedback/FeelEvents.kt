@@ -29,7 +29,7 @@ sealed interface FeelEvent {
     data object BreakStarted : FeelEvent
 
     /** The pet's mood dropped to tired or stiff while Home is open: a short sigh, no haptic. */
-    data object Sighed : FeelEvent
+    data class Sighed(val voice: Float = 1f) : FeelEvent
     /**
      * A break session moved on to its next step (its time ran out, or Next): a soft pop and a light
      * tick. Never per second: only when the step really changes. [stepIndex] is the new step.
@@ -69,7 +69,7 @@ fun ConsumeFeel(events: Flow<FeelEvent>) {
                 FeelEvent.BreakStarted -> feel.play(FeelSound.BreakStart)
                 is FeelEvent.StepChanged -> feel.tick(FeelSound.StepPop)
                 FeelEvent.Rejected -> feel.reject()
-                FeelEvent.Sighed -> feel.play(FeelSound.Sigh)
+                is FeelEvent.Sighed -> feel.play(FeelSound.Sigh, event.voice)
             }
         }
     }

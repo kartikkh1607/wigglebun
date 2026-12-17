@@ -121,6 +121,11 @@ data class PetSpec(
     val idleActions: Set<IdleAction> = CommonIdleActions,
     /** The ear an [IdleAction.EarTwitch] flicks; null for a pet without ears. */
     val earTwitch: EarTwitchSpec? = null,
+    /**
+     * The pet's voice (B2): its tap chirps and sigh play this much faster (higher) or slower
+     * (lower) than recorded, SoundPool's rate, 0.5–2. Bun is 1.
+     */
+    val voice: Float = 1f,
 ) {
     fun fillTop(energy: Float): Float = fillTopFull + (1f - energy.coerceIn(0f, 1f)) * fillRange
 }
