@@ -70,6 +70,7 @@ class WidgetUiStateTest {
         assertEquals(R.drawable.pip_mood_tired, WidgetUiState.from(status(Mood.TIRED, 32), PetId.PIP, "Pip").petImage)
         assertEquals(R.drawable.toast_mood_sleep, WidgetUiState.from(status(Mood.SLEEPING, 0, isWorkTime = false), PetId.TOAST, "Toast").petImage)
         assertEquals(R.drawable.nimbus_mood_stiff, WidgetUiState.from(status(Mood.STIFF, 60), PetId.NIMBUS, "Nimbus").petImage)
+        assertEquals(R.drawable.chai_mood_stiff, WidgetUiState.from(status(Mood.STIFF, 60), PetId.CHAI, "Chai").petImage)
     }
 
     /** Every pet × mood has its own image, so no pet ever shows another pet's art. */

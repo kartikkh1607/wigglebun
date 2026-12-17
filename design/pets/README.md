@@ -1,4 +1,4 @@
-# Collection pets: Pip, Toast, Nimbus
+# Collection pets: Pip, Toast, Nimbus, Chai
 
 Same system as Bun (`design/bun_pet.svg`): viewBox `0 0 200 210`, same layer names, same face
 positions (eyes y 106, cheeks y 118, mouth y 112), same feet (y 192), same pivot (100, 192) for
@@ -12,12 +12,13 @@ Feet stay planted in every mood (only the rest leans).
 | Pip (bird) | `#9EDCC3` | `#7FC9AC` | 3-feather tuft is part of the silhouette. **Beak replaces the mouth**: closed beak `#F4A261` in every mood except CELEBRATE (open beak). Wing-shaped `arms_side`. |
 | Toast (bread) | `#EFC587` | `#DDAF6B` | Extra `crust` layer: the silhouette stroked 12 wide, clipped inside (6-unit band), `#C98F4E`. The crust drains with the fill: grey `#D6CFC4` above `fillTop`, crust colour below. The wide dome hides Bun's raised-arm position, so Toast's `arms_up` come out from the sides (y 118). |
 | Nimbus (cloud) | `#C9B8F2` | `#B39FE6` | Silhouette = base + three circles (union). `arms_up` sit lower and wider (y 86). |
+| Chai (clay cup) | `#E39A72` | `#CC8158` | Tapering cup + the lip ellipse (union). Deeper cheeks `#E0745A`. Extra `steam` layer above the rim (`#C9BFD3`, stroke 5): three wisps when happy / stretching, at half opacity when tired, none when stiff or asleep, round puffs when celebrating. `arms_up` from the sides (y 86). |
 
-No `ears_inner` on any of the three. Cheeks `#F7A58B`, ink `#2B2A3A` as Bun.
+No `ears_inner` on any of them. Cheeks `#F7A58B` (Chai `#E0745A`), ink `#2B2A3A` as Bun.
 
 Per-pet extras (viewBox units):
-- Sweat drop (STIFF) start point: Pip (150, 74), Toast (140, 64), Nimbus (160, 80). Same drop shape as Bun.
-- Sleep "z z" first z baseline: Pip (150, 40), Toast (176, 30), Nimbus (150, 32); second z at (+16, -18).
+- Sweat drop (STIFF) start point: Pip (150, 74), Toast (140, 64), Nimbus (160, 80), Chai (150, 72). Same drop shape as Bun.
+- Sleep "z z" first z baseline: Pip (150, 40), Toast (176, 30), Nimbus (150, 32), Chai (160, 30); second z at (+16, -18).
 - `arms_up` ovals for STRETCH / CELEBRATE are in each `<name>_pet.svg` (hidden group `arms_up`).
 
 Files per pet:

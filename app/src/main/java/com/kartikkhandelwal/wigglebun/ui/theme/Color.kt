@@ -122,6 +122,12 @@ val ToastCrust = Color(0xFFC98F4E)
 val ToastCrustDrained = Color(0xFFD6CFC4)
 val NimbusLilac = Color(0xFFC9B8F2)
 val NimbusLilacEdge = Color(0xFFB39FE6)
+val ChaiClay = Color(0xFFE39A72)
+val ChaiClayEdge = Color(0xFFCC8158)
+/** Chai's cheeks: deeper than [PetBlush] so they show on the clay. */
+val ChaiBlush = Color(0xFFE0745A)
+/** Chai's steam: a soft lilac grey that shows on cream, mint and white. */
+val ChaiSteam = Color(0xFFC9BFD3)
 
 // Accessories (design/accessories/acc_*.svg).
 val AccessoryPetal = Color(0xFFF4A3C0)

@@ -1,4 +1,4 @@
-"""Generates Pip / Toast / Nimbus assets in Bun's layer system (viewBox 0 0 200 210)."""
+"""Generates Pip / Toast / Nimbus / Chai assets in Bun's layer system (viewBox 0 0 200 210)."""
 import cairosvg, os, sys, json
 OUT = sys.argv[1]
 INK="#2B2A3A"; GREY="#E9E5DE"; CHEEK="#F7A58B"; SWEAT="#7FB8F5"; ZCOL="#B9A3F0"
@@ -50,7 +50,22 @@ PETS = {
    arms_side=ARMS_SIDE,
    arms_up='<ellipse cx="34" cy="86" rx="10" ry="19" transform="rotate(-30 34 86)"/><ellipse cx="166" cy="86" rx="10" ry="19" transform="rotate(30 166 86)"/>',
    sweat=(160, 80), z=(150, 32)),
+ # Chai: a clay kulhad (cup) with a wide lip; deeper cheeks than the others; steam rises from
+ # the rim while it's happy (STEAM below), stops when stiff and puffs when celebrating.
+ "chai": dict(name="Chai", color="#E39A72", edge="#CC8158", cheek="#E0745A",
+   sil='<path d="M40 62 L160 62 L140 176 Q138 188 125 188 L75 188 Q62 188 60 176 Z"/>'
+       '<ellipse cx="100" cy="58" rx="66" ry="11"/>',
+   arms_side=ARMS_SIDE,
+   # The lip sits where Bun's raised arms would start: Chai raises them from the sides, lower down.
+   arms_up='<ellipse cx="30" cy="86" rx="10" ry="19" transform="rotate(-32 30 86)"/><ellipse cx="170" cy="86" rx="10" ry="19" transform="rotate(32 170 86)"/>',
+   sweat=(150, 72), z=(160, 30)),
 }
+STEAM_COLOR = "#C9BFD3"
+STEAM = ('<g id="steam" fill="none" stroke="' + STEAM_COLOR + '" stroke-width="5" stroke-linecap="round">'
+         '<path d="M78 42 C72 34 84 28 78 18"/><path d="M100 38 C94 28 106 22 100 10"/><path d="M122 42 C116 34 128 28 122 18"/></g>')
+STEAM_PUFFS = ('<g id="steam" fill="' + STEAM_COLOR + '"><circle cx="78" cy="30" r="8"/><circle cx="100" cy="20" r="11"/>'
+               '<circle cx="122" cy="30" r="8"/><circle cx="90" cy="8" r="5"/><circle cx="112" cy="6" r="5"/></g>')
+STEAM_MOODS = {"happy": STEAM, "tired": STEAM.replace('<g id="steam"', '<g id="steam" opacity="0.5"'), "stretch": STEAM, "celebrate": STEAM_PUFFS}
 
 MOODS = {  # energy, lean (deg, around the feet), eyes, mouth, arms, extra
  "happy":     dict(energy=1.0,  lean=0,  eyes="dots",   mouth="smile", arms="side"),
@@ -86,7 +101,8 @@ def mood_svg(key, mood):
     if m["energy"] < 1: s.append(f'<rect y="{fill_top}" width="200" height="4" fill="{p["edge"]}"/>')
     s.append('</g>')
     if "crust" in p: s.append(crust_layers(p, fill_top, m["energy"] >= 1))
-    s.append(EYES[m["eyes"]]); s.append(CHEEKS)
+    if key == "chai" and mood in STEAM_MOODS: s.append(STEAM_MOODS[mood])
+    s.append(EYES[m["eyes"]]); s.append(CHEEKS.replace(CHEEK, p.get("cheek", CHEEK)))
     if key == "pip": s.append(PIP_MOUTHS["open" if m["mouth"] == "open" else "closed"])
     else: s.append(MOUTHS[m["mouth"]])
     if m.get("sweat"):
@@ -110,7 +126,8 @@ def base_svg(key):
     if "crust" in p:
         band = p["sil"].replace('<path ', '<path fill="none" stroke-width="12" stroke-linejoin="round" ')
         s.append(f'<defs><clipPath id="sil">{p["sil"]}</clipPath></defs><g id="crust" clip-path="url(#sil)" stroke="{p["crust"]}">{band}</g>')
-    s.append(EYES["dots"]); s.append(CHEEKS)
+    if key == "chai": s.append(STEAM)
+    s.append(EYES["dots"]); s.append(CHEEKS.replace(CHEEK, p.get("cheek", CHEEK)))
     s.append(PIP_MOUTHS["closed"] if key == "pip" else MOUTHS["smile"])
     s.append('</svg>')
     return "".join(s)

@@ -3,7 +3,11 @@ package com.kartikkhandelwal.wigglebun.ui.pet
 import androidx.compose.ui.geometry.Offset
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.domain.model.PetId
+import com.kartikkhandelwal.wigglebun.ui.theme.ChaiBlush
+import com.kartikkhandelwal.wigglebun.ui.theme.ChaiClay
+import com.kartikkhandelwal.wigglebun.ui.theme.ChaiClayEdge
 import com.kartikkhandelwal.wigglebun.ui.theme.NimbusLilac
+import com.kartikkhandelwal.wigglebun.ui.theme.PetBlush
 import com.kartikkhandelwal.wigglebun.ui.theme.NimbusLilacEdge
 import com.kartikkhandelwal.wigglebun.ui.theme.PetGrey
 import com.kartikkhandelwal.wigglebun.ui.theme.PetYellow
@@ -71,7 +75,7 @@ class PetSpecTest {
 
     @Test
     fun collectionPetsShareBunsSystem() {
-        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus).forEach { pet ->
+        listOf(PetSpecs.Pip, PetSpecs.Toast, PetSpecs.Nimbus, PetSpecs.Chai).forEach { pet ->
             assertEquals(bun.fillTop(0.55f), pet.fillTop(0.55f), 0.01f)
             assertEquals(bun.feet, pet.feet)
             assertEquals(bun.eyeLeft, pet.eyeLeft)
@@ -108,6 +112,35 @@ class PetSpecTest {
             assertEquals(3, silhouetteOvals.size) // three puffs unioned with the base
             assertEquals(86f, armsUp.first().cy)
         }
+        with(PetSpecs.Chai) {
+            assertEquals(ChaiClay, bodyColor)
+            assertEquals(ChaiClayEdge, bodyEdgeColor)
+            assertEquals(ChaiBlush, cheekColor)
+            assertEquals(Offset(150f, 72f), sweatAnchor)
+            assertEquals(Offset(160f, 30f), sleepZAnchor)
+            assertEquals(1, silhouetteOvals.size) // the cup's lip
+            assertEquals(86f, armsUp.first().cy)
+        }
+    }
+
+    /** C1: Chai's clay and cheeks stand apart from the drained grey, the other pets and the usual blush. */
+    @Test
+    fun chaiLooksLikeNoOtherPet() {
+        val chai = PetSpecs.Chai.bodyColor
+        assertTrue(chai != PetGrey)
+        PetId.entries.filter { it != PetId.CHAI }.forEach { assertTrue("${it.key}", PetSpecs.of(it).bodyColor != chai) }
+        assertTrue("deeper cheeks", ChaiBlush.red < PetBlush.red || ChaiBlush.green < PetBlush.green)
+    }
+
+    /** C1: Chai steams when happy, fainter when tired, not at all when stiff or asleep, puffs when celebrating. */
+    @Test
+    fun onlyChaiSteamsAndItFollowsTheMood() {
+        assertEquals(listOf(PetId.CHAI), PetId.entries.filter { PetSpecs.of(it).steam != null })
+        assertEquals(SteamLevel.Wisps, Mood.HAPPY.spec().steam)
+        assertEquals(SteamLevel.Faint, Mood.TIRED.spec().steam)
+        assertEquals(SteamLevel.None, Mood.STIFF.spec().steam)
+        assertEquals(SteamLevel.None, Mood.SLEEPING.spec().steam)
+        assertEquals(SteamLevel.Puffs, Mood.CELEBRATE.spec().steam)
     }
 
     /** Pip's beak replaces the mouth; Toast's crust drains with the fill. Nobody else has either. */

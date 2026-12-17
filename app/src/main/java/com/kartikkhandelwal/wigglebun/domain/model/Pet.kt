@@ -6,6 +6,7 @@ enum class PetId(val key: String) {
     PIP("pip"),
     TOAST("toast"),
     NIMBUS("nimbus"),
+    CHAI("chai"),
     ;
 
     companion object {

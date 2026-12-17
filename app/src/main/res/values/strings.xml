@@ -11,11 +11,13 @@
     <string name="pet_name_pip">Pip</string>
     <string name="pet_name_toast">Toast</string>
     <string name="pet_name_nimbus">Nimbus</string>
+    <string name="pet_name_chai">Chai</string>
     <!-- One line about each pet (Collection sheet) -->
     <string name="pet_blurb_bun">A cosy bun who loves a good stretch.</string>
     <string name="pet_blurb_pip">A chirpy bird who hops up for every break.</string>
     <string name="pet_blurb_toast">Warm, golden and always ready to rise.</string>
     <string name="pet_blurb_nimbus">A soft little cloud who floats along with you.</string>
+    <string name="pet_blurb_chai">A warm little clay cup that steams when it\'s happy.</string>
 
     <!-- Pet accessibility labels; %1$s is the pet's name -->
     <string name="pet_desc_happy">%1$s, happy and full of energy</string>

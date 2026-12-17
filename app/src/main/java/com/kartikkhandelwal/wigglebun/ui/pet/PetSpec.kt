@@ -45,6 +45,14 @@ data class BeakSpec(val closedPath: String, val openPath: String, val color: Col
 data class CrustSpec(val width: Float, val color: Color, val drainedColor: Color)
 
 /**
+ * Steam rising from a pet (Chai's cup): [wisps] are stroked S-curves (absolute viewBox path data)
+ * that rise and fade on a loop; [puffs] are the round clouds a celebration blows out instead.
+ * How much shows follows the mood ([MoodSpec.steam]). Never drained; hidden under a hat.
+ */
+@Immutable
+data class SteamSpec(val wisps: List<String>, val puffs: List<OvalSpec>, val width: Float, val color: Color)
+
+/**
  * Everything needed to draw one pet with [PetView]. All coordinates are in the pet's SVG
  * viewBox (0 0 200 210 for every pet so far). Face shapes ([EyeShape], [MouthShape]) are
  * relative to the eye/mouth anchors and break-session arms come from [PoseLayers], so every pet
@@ -76,6 +84,7 @@ data class PetSpec(
     val cheeks: List<OvalSpec>,
     val beak: BeakSpec? = null,
     val crust: CrustSpec? = null,
+    val steam: SteamSpec? = null,
 
     val bodyColor: Color,
     val bodyEdgeColor: Color,
