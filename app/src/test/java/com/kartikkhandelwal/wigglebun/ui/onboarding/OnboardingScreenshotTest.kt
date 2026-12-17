@@ -145,18 +145,18 @@ class OnboardingScreenshotTest {
     fun intervalSmallPhoneLargeFont() = capture("onboarding_interval_small_font") { IntervalSmallLargeFontPreview() }
 
     @Test
-    fun notify() = capture("onboarding_notify") { NotifyPreview() }
+    fun remindersStep() = capture("onboarding_notify") { NotifyPreview() }
 
     @Test
-    fun notifyLongName() = capture("onboarding_notify_long_name") { NotifyLongNamePreview() }
+    fun remindersStepLongName() = capture("onboarding_notify_long_name") { NotifyLongNamePreview() }
 
     @Config(qualifiers = "w360dp-h640dp-xxhdpi")
     @Test
-    fun notifySmallPhone() = capture("onboarding_notify_small_phone") { NotifySmallPhonePreview() }
+    fun remindersStepSmallPhone() = capture("onboarding_notify_small_phone") { NotifySmallPhonePreview() }
 
     @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
     @Test
-    fun notifySmallPhoneHugeFont() = capture("onboarding_notify_small_font_2_0") { NotifySmallHugeFontPreview() }
+    fun remindersStepSmallPhoneHugeFont() = capture("onboarding_notify_small_font_2_0") { NotifySmallHugeFontPreview() }
 
     @Test
     fun firstStretch() = capture("onboarding_stretch") { FirstStretchPreview() }
