@@ -74,6 +74,18 @@ class HomeScreenshotTest {
 
     @Test fun celebrate() = capture("celebrate", home(HomePreviewStates.Celebrate))
 
+    /** The room by the time of day (A10): sunrise window, sunset window, night window with the lamp on. */
+    @Test fun morning() = capture("morning", home(HomePreviewStates.Happy.copy(timeOfDay = TimeOfDay.Morning)))
+
+    @Test fun evening() = capture("evening", home(HomePreviewStates.Tired.copy(timeOfDay = TimeOfDay.Evening)))
+
+    @Test fun night() = capture("night", home(HomePreviewStates.Asleep.copy(timeOfDay = TimeOfDay.Night)))
+
+    /** The lamp and the speech bubble on the narrowest phone. */
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun nightSmallPhone() = capture("night_small_phone", home(HomePreviewStates.Stiff.copy(timeOfDay = TimeOfDay.Night)))
+
     @Test fun focusDue() = capture("focus_due") { HomeWithFocusPreview(HomePreviewStates.FocusDue) }
 
     @Test fun focusNotDue() = capture("focus_not_due") { HomeWithFocusPreview(HomePreviewStates.FocusNotDue) }

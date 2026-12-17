@@ -1,8 +1,15 @@
 package com.kartikkhandelwal.wigglebun.ui.onboarding
 
+import android.Manifest
 import android.app.Application
 import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.core.app.ActivityOptionsCompat
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -31,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -48,12 +56,26 @@ class OnboardingFlowTest {
     private var finished = 0
     private var backDispatcher: OnBackPressedDispatcher? = null
 
+    /** What the reminders step asked the system for; [permissionAnswer] is the dialog's answer. */
+    private val requested = mutableListOf<String>()
+    private var permissionAnswer = true
+
+    /** Stands in for the system's permission dialog: answers at once, as the user would. */
+    private val registryOwner = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                requested += input.toString()
+                dispatchResult(requestCode, permissionAnswer)
+            }
+        }
+    }
+
     private fun start() {
         var draft by mutableStateOf("")
         var hours by mutableStateOf(WorkHoursDraft())
         var hoursProblem by mutableStateOf<WorkHoursProblem?>(null)
         composeRule.setContent {
-            CompositionLocalProvider(LocalInspectionMode provides true) {
+            CompositionLocalProvider(LocalInspectionMode provides true, LocalActivityResultRegistryOwner provides registryOwner) {
                 WigglebunTheme {
                     OnboardingFlow(
                         nameDraft = draft,
@@ -122,6 +144,12 @@ class OnboardingFlowTest {
         composeRule.onNodeWithText("How often should I nudge you?").assertIsDisplayed()
         tap("Continue")
 
+        // Android 13+ without the permission (Robolectric grants nothing): the reminders step.
+        composeRule.onNodeWithText("Can Biscuit nudge you?").assertIsDisplayed()
+        composeRule.onNodeWithText("Biscuit is getting stiff… 2-minute stretch?").assertIsDisplayed()
+        tap("Turn on reminders")
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), requested)
+
         composeRule.onNodeWithText("Stretch with Biscuit").assertIsDisplayed()
         tap("Start stretching")
         composeRule.onNodeWithText("session").assertIsDisplayed()
@@ -145,6 +173,15 @@ class OnboardingFlowTest {
         composeRule.onNodeWithText("Keep Bun moving with you").assertDoesNotExist()
     }
 
+    /** The stretch offer has the same Back as the other steps: it goes back to the interval question. */
+    @Test
+    fun backFromTheStretchOfferGoesToTheInterval() {
+        toTheStretchOffer()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("How often should I nudge you?").assertIsDisplayed()
+    }
+
     /** Leaving the paywall with Back finishes onboarding, as closing the real one will (§5.5). */
     @Test
     fun backOnThePaywallFinishes() {
@@ -158,7 +195,7 @@ class OnboardingFlowTest {
 
     private fun toTheStretchOffer() {
         start()
-        repeat(4) {
+        repeat(5) {
             tap("Skip")
             composeRule.waitForIdle()
         }
@@ -225,11 +262,89 @@ class OnboardingFlowTest {
         tap("Skip")
         composeRule.onNodeWithText("How often should I nudge you?").assertIsDisplayed()
         tap("Skip")
+        composeRule.onNodeWithText("Can Bun nudge you?").assertIsDisplayed()
+        tap("Skip")
         composeRule.onNodeWithText("Stretch with Bun").assertIsDisplayed()
         tap("Skip")
         composeRule.onNodeWithText("Keep Bun moving with you").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Close").performClick()
         assertTrue(saved.isEmpty())
+        assertTrue(requested.isEmpty())
         assertEquals(1, finished)
+    }
+
+    private fun toTheRemindersStep() {
+        start()
+        repeat(3) {
+            tap("Skip")
+            composeRule.waitForIdle()
+        }
+        tap("Continue")
+        composeRule.onNodeWithText("Can Bun nudge you?").assertIsDisplayed()
+    }
+
+    /** A refusal in the system's dialog moves on to the stretch too; nothing asks again. */
+    @Test
+    fun refusingRemindersStillMovesOn() {
+        permissionAnswer = false
+        toTheRemindersStep()
+        tap("Turn on reminders")
+        composeRule.onNodeWithText("Stretch with Bun").assertIsDisplayed()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), requested)
+    }
+
+    /**
+     * "Not now" moves on without the system's dialog, and the step is offered once: Back from the
+     * stretch offer goes to Interval, and Interval's Continue then goes straight to the stretch.
+     */
+    @Test
+    fun notNowMovesOnAndIsNotAskedAgain() {
+        toTheRemindersStep()
+        tap("Not now")
+        composeRule.onNodeWithText("Stretch with Bun").assertIsDisplayed()
+        assertTrue(requested.isEmpty())
+
+        composeRule.runOnUiThread { backDispatcher!!.onBackPressed() }
+        composeRule.onNodeWithText("How often should I nudge you?").assertIsDisplayed()
+        tap("Continue")
+        composeRule.onNodeWithText("Stretch with Bun").assertIsDisplayed()
+        composeRule.onNodeWithText("Can Bun nudge you?").assertDoesNotExist()
+    }
+
+    /** Back on the reminders step goes to Interval. */
+    @Test
+    fun backOnTheRemindersStepGoesToInterval() {
+        toTheRemindersStep()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("How often should I nudge you?").assertIsDisplayed()
+    }
+
+    /** Already allowed (e.g. restored from a backup or granted in Settings): no step to show. */
+    @Test
+    fun alreadyGrantedSkipsTheRemindersStep() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        start()
+        repeat(3) {
+            tap("Skip")
+            composeRule.waitForIdle()
+        }
+        tap("Continue")
+        composeRule.onNodeWithText("Stretch with Bun").assertIsDisplayed()
+        composeRule.onNodeWithText("Can Bun nudge you?").assertDoesNotExist()
+    }
+
+    /** Android 12 and lower have no notification permission to ask for: Interval goes straight to the stretch. */
+    @Config(sdk = [32])
+    @Test
+    fun belowAndroid13SkipsTheRemindersStep() {
+        start()
+        repeat(3) {
+            tap("Skip")
+            composeRule.waitForIdle()
+        }
+        tap("Continue")
+        composeRule.onNodeWithText("Stretch with Bun").assertIsDisplayed()
+        composeRule.onNodeWithText("Can Bun nudge you?").assertDoesNotExist()
+        assertTrue(requested.isEmpty())
     }
 }

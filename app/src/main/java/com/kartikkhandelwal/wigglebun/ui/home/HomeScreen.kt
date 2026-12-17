@@ -17,6 +17,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import java.time.Instant
+import java.time.Duration
+import com.kartikkhandelwal.wigglebun.domain.sitting.SitStatus
+import com.kartikkhandelwal.wigglebun.feedback.FeelEvents
+import com.kartikkhandelwal.wigglebun.feedback.FeelEvent
+import com.kartikkhandelwal.wigglebun.feedback.ConsumeFeel
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -72,6 +83,11 @@ import javax.inject.Inject
 
 private val H = Dimens.Home
 private const val ENTRANCE_SETTLE_MILLIS = 400L
+/** The pet keeps looking at a card this long after the finger lifts. */
+private const val GLANCE_HOLD_MILLIS = 600L
+
+/** True when a break type is done in [now] that wasn't in [seen]: the pet hops (once, whatever the count). */
+internal fun newlyDone(seen: List<String>, now: List<String>): Boolean = now.any { it !in seen }
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -163,6 +179,62 @@ class HomeViewModel @Inject constructor(
 
     /** "Take a 2-min break" (stiff CTA) starts the 2-min walk session. */
     fun takeBreak() = requestDone(BreakType.WALK)
+
+    // ---------- Pet moments (A6): a sigh as the mood drops, a greeting back after a long sit ----------
+
+    private val _moments = Channel<PetMoment>(Channel.BUFFERED)
+
+    /** One-shot pet moments, played once by the route. */
+    val moments: Flow<PetMoment> = _moments.receiveAsFlow()
+
+    /** The sigh's sound, played once by the route ([ConsumeFeel]); never from the background. */
+    private val feelEvents = FeelEvents()
+    val feel: Flow<FeelEvent> = feelEvents.flow
+
+    private var shown = false
+    /** When Home was last hidden; null until it has been, so a fresh start counts as coming back. */
+    private var hiddenAt: Instant? = null
+    private var latest: SitStatus? = null
+    /** Home was shown before the first reading arrived: decide the greeting on that reading. */
+    private var greetPending = false
+
+    init {
+        viewModelScope.launch {
+            var previous: Mood? = null
+            status.collect { st ->
+                latest = st
+                if (greetPending) {
+                    greetPending = false
+                    maybeGreet(st, away = null)
+                }
+                // Only while Home is on screen; a change seen while away is the greeting's business.
+                if (shown && PetMomentRules.sighs(previous, st.mood)) {
+                    _moments.trySend(PetMoment.Sigh)
+                    feelEvents.send(FeelEvent.Sighed(voice = state.value?.pet?.spec?.voice ?: 1f))
+                }
+                previous = st.mood
+            }
+        }
+    }
+
+    /** Home is on screen (ON_START): greet if it has been away a while and the pet is tired or stiff. */
+    fun onHomeShown() {
+        shown = true
+        val st = latest
+        val away = hiddenAt?.let { Duration.between(it, clock.instant()) }
+        if (st == null) greetPending = away == null || away >= PetMomentRules.GREET_AWAY else maybeGreet(st, away)
+    }
+
+    /** Home left the screen (ON_STOP). */
+    fun onHomeHidden() {
+        shown = false
+        greetPending = false
+        hiddenAt = clock.instant()
+    }
+
+    private fun maybeGreet(st: SitStatus, away: Duration?) {
+        if (PetMomentRules.greets(away, st.mood, st.isWorkTime)) _moments.trySend(PetMoment.Greet)
+    }
 }
 
 sealed interface HomeEvent {
@@ -186,6 +258,22 @@ fun HomeScreenRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onHomeShown() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onHomeHidden() }
+    ConsumeFeel(viewModel.feel)
+    // Not saved: a recreated screen starts again from 0, which PetView never plays.
+    var sighSignal by remember { mutableIntStateOf(0) }
+    var greetSignal by remember { mutableIntStateOf(0) }
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.moments.collect { moment ->
+                when (moment) {
+                    PetMoment.Sigh -> sighSignal++
+                    PetMoment.Greet -> greetSignal++
+                }
+            }
+        }
+    }
     LaunchedEffect(viewModel, lifecycleOwner) {
         // Only while visible, so a navigation request is never handled behind another screen.
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -208,6 +296,8 @@ fun HomeScreenRoute(
         onOpenBreak = viewModel::openBreak,
         onCheck = viewModel::requestDone,
         onTakeBreak = viewModel::takeBreak,
+        sighSignal = sighSignal,
+        greetSignal = greetSignal,
         modifier = modifier,
         debugEntry = navigation.debugEntry,
         setupPrompt = navigation.setupPrompt,
@@ -243,6 +333,9 @@ fun HomeScreen(
     debugEntry: @Composable () -> Unit = {},
     setupPrompt: @Composable () -> Unit = {},
     animateEntrance: Boolean = animationsEnabled(),
+    /** Each increase: the pet sighs, or greets ([PetMoment]). */
+    sighSignal: Int = 0,
+    greetSignal: Int = 0,
 ) {
     val petName = state.pet.displayName()
     // Cards stagger in once per visit, not every time they scroll back into view.
@@ -252,6 +345,27 @@ fun HomeScreen(
             delay(state.breaks.size * STAGGER_MILLIS + ENTRANCE_SETTLE_MILLIS)
             entered = true
         }
+    }
+
+    // The pet glances at a card while it is pressed, and a moment after (a quick tap still reads).
+    var pressedAt by remember { mutableStateOf(Offset.Unspecified) }
+    var lookAt by remember { mutableStateOf(Offset.Unspecified) }
+    LaunchedEffect(pressedAt) {
+        if (pressedAt.isSpecified) {
+            lookAt = pressedAt
+        } else {
+            delay(GLANCE_HOLD_MILLIS)
+            lookAt = Offset.Unspecified
+        }
+    }
+    // One hop each time a card turns done while Home is shown, or since Home was last shown (back
+    // from the session that did it). Saved, so rotation or coming back again doesn't hop twice.
+    val doneTypes = state.breaks.filter { it.doneToday }.map { it.type.name }
+    var seenDone by rememberSaveable { mutableStateOf(doneTypes) }
+    var hopSignal by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(doneTypes) {
+        if (newlyDone(seen = seenDone, now = doneTypes)) hopSignal++
+        seenDone = doneTypes
     }
 
     // The floor: the timer card, setup prompt and break cards sit on it (design/ui_v2/Main.dc.html).
@@ -271,6 +385,11 @@ fun HomeScreen(
                         accessories = state.pet.wearing,
                         sparks = state.sparks,
                         onOpenMenu = onOpenMenu,
+                        lookAtInRoot = lookAt,
+                        hopSignal = hopSignal,
+                        sighSignal = sighSignal,
+                        greetSignal = greetSignal,
+                        timeOfDay = state.timeOfDay,
                     )
                     TimerCard(
                         pill = state.pill,
@@ -291,6 +410,7 @@ fun HomeScreen(
                     card = card,
                     onOpen = { onOpenBreak(card.type) },
                     onCheck = { onCheck(card.type) },
+                    onPress = { pressedAt = it },
                     modifier = Modifier
                         .padding(horizontal = Dimens.ScreenPadding)
                         // Mockup gap is 10 dp with the 3 dp edge drawn inside it.

@@ -28,20 +28,20 @@ private const val TILT_DEGREES = 3f
 
 /**
  * Petting the pet (Home and Pet profile): a small squash and tilt, a light haptic tick and a
- * chirp that follows [mood]. The squash is `graphicsLayer` only, so the layout never changes.
+ * chirp that follows [mood], in the pet's [voice] ([PetSpec.voice]). The squash is `graphicsLayer` only, so the layout never changes.
  * Taps inside the 800 ms cooldown do nothing at all, so 20 fast taps cannot pile up. With the
  * phone's "Remove animations" on there is no squash, but the haptic and the sound still happen.
  * TalkBack reads "Pet <name>".
  */
 @Composable
-fun Modifier.bunTap(mood: Mood, petName: String): Modifier {
+fun Modifier.bunTap(mood: Mood, petName: String, voice: Float = 1f): Modifier {
     val feel = LocalFeel.current
     val animate = animationsEnabled()
     val pulse = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.cd_pet_the_pet, petName)
     val react by rememberUpdatedState {
-        if (feel.bunTap(mood) && animate) {
+        if (feel.bunTap(mood, voice) && animate) {
             scope.launch {
                 pulse.snapTo(0f)
                 pulse.animateTo(0f, keyframes {
