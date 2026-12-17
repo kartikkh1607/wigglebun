@@ -6,6 +6,14 @@ import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.appwidget.action.actionRunCallback
+import com.kartikkhandelwal.wigglebun.ui.labelRes
+import com.kartikkhandelwal.wigglebun.ui.theme.Card
+import com.kartikkhandelwal.wigglebun.ui.theme.DoneGreen
+import com.kartikkhandelwal.wigglebun.ui.theme.StreakSegmentIdle
 import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -61,12 +69,15 @@ import java.time.LocalTime
 /**
  * Widget UI (CLAUDE.md §8). Stateless, so previews and screenshot tests can render it.
  * Small (2×2): Bun's room with the minutes on a pill, tap opens the app. Medium (4×2): a room tile
- * on the left and the minutes with a "Take a break" button on the white card.
+ * on the left and, on the white card, the minutes with the named break (opens its session) and a
+ * green Done; right after that Done, the celebration.
  */
 @Composable
-fun WidgetContent(state: WidgetUiState, medium: Boolean) {
+fun WidgetContent(state: WidgetUiState, size: DpSize) {
     val context = LocalContext.current
     val fit = WidgetTextFit.of(context.resources.configuration.fontScale)
+    val medium = size.width >= WigglebunWidget.MEDIUM.width
+    val tall = size.height >= WigglebunWidget.MEDIUM_TALL.height
     // Shape drawables, not cornerRadius(): that one is ignored below Android 12. Their corner is the
     // system's widget radius on Android 12+ (values-v31/dimens.xml).
     val background = if (medium) R.drawable.widget_background else state.room.small
@@ -77,7 +88,7 @@ fun WidgetContent(state: WidgetUiState, medium: Boolean) {
             .background(ImageProvider(background))
             .clickable(openApp(context)),
     ) {
-        if (medium) MediumContent(state, fit) else SmallContent(state, fit)
+        if (medium) MediumContent(state, fit, tall) else SmallContent(state, fit)
     }
 }
 
@@ -236,42 +247,140 @@ internal enum class WidgetTextFit {
 }
 
 @Composable
-private fun MediumContent(state: WidgetUiState, fit: WidgetTextFit) {
+private fun MediumContent(state: WidgetUiState, fit: WidgetTextFit, tall: Boolean) {
     val context = LocalContext.current
     Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         // From 160% font the room gives way and the text gets the whole card.
         if (fit != WidgetTextFit.HUGE) RoomTile(state, fit)
-        val padding = if (fit == WidgetTextFit.HUGE) Dimens.Widget.PaddingHugeText else Dimens.Widget.Padding
+        val huge = fit == WidgetTextFit.HUGE
+        val horizontal = if (huge) Dimens.Widget.PaddingHugeText else Dimens.Widget.Padding
+        val vertical = if (huge) Dimens.Widget.ColumnPaddingVerticalHugeText else Dimens.Widget.ColumnPaddingVertical
         Column(
-            modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(horizontal = padding, vertical = Dimens.Widget.PaddingHugeText),
+            modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(horizontal = horizontal, vertical = vertical),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (state.isSleeping) {
-                TitleRow(context.getString(R.string.widget_sleeping_title), state.streakDays)
-                Text(text = context.getString(R.string.widget_asleep_detail), style = labelStyle(InkMuted), maxLines = 2)
-            } else {
-                val time = timeText(context, state)
-                val since = state.since?.let { clockText(context, it) }
-                if (fit == WidgetTextFit.HUGE) {
-                    val spoken = context.getString(R.string.widget_cd_time_since, time, since.orEmpty(), petDescription(context, state))
-                    TitleRow(time, state.streakDays, GlanceModifier.semantics { contentDescription = spoken })
-                } else {
-                    TitleRow(time, state.streakDays)
-                    if (since != null) {
-                        Text(text = context.getString(R.string.widget_since_time, since), style = labelStyle(InkMuted), maxLines = 1)
-                    }
+            val celebration = state.celebration
+            when {
+                state.isSleeping -> {
+                    TitleRow(context.getString(R.string.widget_sleeping_title), state.streakDays)
+                    Text(text = context.getString(R.string.widget_asleep_detail), style = labelStyle(InkMuted), maxLines = 2)
                 }
-                // Home's timer bar. Above 100% font the text needs its room, and the mood is still in the pet.
-                if (fit == WidgetTextFit.REGULAR) {
-                    Spacer(GlanceModifier.height(Dimens.Widget.BarGap))
-                    TimerBar(state)
-                    Spacer(GlanceModifier.height(Dimens.Widget.BarGap))
-                } else {
-                    Spacer(GlanceModifier.height(Dimens.Widget.ColumnGapLargeText))
-                }
-                BreakButton(state.suggestedBreak)
+                celebration != null -> CelebrationColumn(celebration, fit, tall)
+                else -> Sitting(state, fit, tall)
             }
         }
+    }
+}
+
+/**
+ * The minutes and streak, "since 2:15 PM", Home's timer bar, then the named break and Done. The
+ * 48 dp buttons come first: below 130 dp tall the "since" line is left out (TalkBack still reads it),
+ * and above 100% font the bar is, so the text keeps the user's size.
+ */
+@Composable
+private fun Sitting(state: WidgetUiState, fit: WidgetTextFit, tall: Boolean) {
+    val context = LocalContext.current
+    val time = timeText(context, state)
+    val since = state.since?.let { clockText(context, it) }
+    val showSince = since != null && tall && fit != WidgetTextFit.HUGE
+    // When the "since" line is left out, TalkBack reads it with the minutes (and the pet, if hidden too).
+    val spoken = if (fit == WidgetTextFit.HUGE) {
+        context.getString(R.string.widget_cd_time_since, time, since.orEmpty(), petDescription(context, state))
+    } else {
+        context.getString(R.string.widget_cd_time_since_short, time, since.orEmpty())
+    }
+    TitleRow(time, state.streakDays, if (showSince) GlanceModifier else GlanceModifier.semantics { contentDescription = spoken })
+    if (showSince) {
+        Text(text = context.getString(R.string.widget_since_time, since), style = labelStyle(InkMuted), maxLines = 1)
+    }
+    if (fit == WidgetTextFit.REGULAR) {
+        Spacer(GlanceModifier.height(Dimens.Widget.BarGap))
+        TimerBar(state)
+        Spacer(GlanceModifier.height(Dimens.Widget.ButtonGap))
+    } else {
+        Spacer(GlanceModifier.height(Dimens.Widget.ColumnGapLargeText))
+    }
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BreakButton(state.suggestedBreak, GlanceModifier.defaultWeight())
+        Spacer(GlanceModifier.width(Dimens.Widget.ButtonGap))
+        DoneButton(state.suggestedBreak)
+    }
+}
+
+/**
+ * Right after the widget's Done: "Ahh, much better!", what the break paid and today's streak dots,
+ * until the next 15-minute redraw or a new sit ([WidgetDone.stillShows]). No buttons: the break is done.
+ */
+@Composable
+private fun CelebrationColumn(celebration: WidgetCelebration, fit: WidgetTextFit, tall: Boolean) {
+    val context = LocalContext.current
+    val line = context.getString(R.string.home_line_celebrate)
+    val sparks = if (celebration.sparks > 0) {
+        context.resources.getQuantityString(R.plurals.celebrate_sparks, celebration.sparks, celebration.sparks)
+    } else {
+        null
+    }
+    val goal = if (celebration.todayIsWorkDay && celebration.goal > 0) {
+        context.getString(R.string.cd_home_streak_goal, celebration.todayDone.coerceAtMost(celebration.goal), celebration.goal)
+    } else {
+        null
+    }
+    val spoken = listOfNotNull(line, sparks, goal).joinToString(" ")
+    if (fit == WidgetTextFit.HUGE) {
+        // From 160% font one line has the room: what the break paid, or Bun's line for a repeat.
+        Text(
+            text = sparks ?: line,
+            style = TextStyle(color = fixed(Ink), fontSize = Dimens.Widget.TitleSize, fontWeight = FontWeight.Bold),
+            maxLines = 2,
+            modifier = GlanceModifier.semantics { contentDescription = spoken },
+        )
+        return
+    }
+    Text(
+        text = line,
+        style = TextStyle(color = fixed(Ink), fontSize = Dimens.Widget.CelebrateTitleSize, fontWeight = FontWeight.Bold),
+        maxLines = 2,
+        modifier = GlanceModifier.semantics { contentDescription = spoken },
+    )
+    if (sparks != null) {
+        Spacer(GlanceModifier.height(Dimens.Widget.CelebrateGap))
+        Box(
+            modifier = GlanceModifier
+                .background(ImageProvider(R.drawable.widget_sparks_chip))
+                .padding(horizontal = Dimens.Widget.SparksPaddingHorizontal, vertical = Dimens.Widget.SparksPaddingVertical),
+        ) {
+            Text(text = sparks, style = labelStyle(Ink, FontWeight.Bold), maxLines = 1)
+        }
+    }
+    // The dots need the room: at 130% font only on a tall widget.
+    if (goal != null && (fit == WidgetTextFit.REGULAR || tall)) {
+        Spacer(GlanceModifier.height(Dimens.Widget.CelebrateGap))
+        StreakDots(celebration)
+    }
+}
+
+/** Home's "Streak goal" segments ("▬▬▭ 2 of 3"), green for the breaks done today. */
+@Composable
+private fun StreakDots(celebration: WidgetCelebration) {
+    val context = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        repeat(celebration.goal) { index ->
+            val color = if (index < celebration.todayDone) DoneGreen else StreakSegmentIdle
+            Image(
+                provider = ImageProvider(R.drawable.widget_segment),
+                contentDescription = null,
+                contentScale = ContentScale.FillBounds,
+                colorFilter = ColorFilter.tint(fixed(color)),
+                modifier = GlanceModifier.size(Dimens.Widget.SegmentWidth, Dimens.Widget.SegmentHeight),
+            )
+            Spacer(GlanceModifier.width(Dimens.Widget.SegmentGap))
+        }
+        Spacer(GlanceModifier.width(Dimens.Widget.SegmentGap))
+        Text(
+            text = context.getString(R.string.home_streak_progress, celebration.todayDone.coerceAtMost(celebration.goal), celebration.goal),
+            style = labelStyle(InkMuted),
+            maxLines = 1,
+        )
     }
 }
 
@@ -337,24 +446,53 @@ private fun PetImage(state: WidgetUiState, modifier: GlanceModifier) {
     )
 }
 
+/** The suggested break by name ("Neck stretch"), yellow: opens its guided session. */
 @Composable
-private fun BreakButton(type: BreakType) {
+private fun BreakButton(type: BreakType, modifier: GlanceModifier) {
     val context = LocalContext.current
     Box(
-        modifier = GlanceModifier
+        modifier = modifier
             .height(Dimens.Widget.ButtonHeight)
             .background(ImageProvider(R.drawable.widget_button_background))
             .padding(horizontal = Dimens.Widget.ButtonHorizontalPadding)
             .clickable(startBreak(context, type)),
         contentAlignment = Alignment.Center,
     ) {
+        // Two lines on the narrowest widget ("Shoulder / rolls"), never cut.
         Text(
-            text = context.getString(R.string.widget_take_break),
-            style = TextStyle(color = fixed(Ink), fontSize = Dimens.Widget.ButtonTextSize, fontWeight = FontWeight.Bold),
-            maxLines = 1,
+            text = context.getString(type.labelRes),
+            style = TextStyle(color = fixed(Ink), fontSize = Dimens.Widget.ButtonTextSize, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+            maxLines = 2,
         )
     }
 }
+
+/**
+ * The green Done: marks [type] done without opening the app, paying as the notification's Done
+ * does ([WidgetDoneAction]). Shown only while awake and unlocked.
+ */
+@Composable
+private fun DoneButton(type: BreakType) {
+    val context = LocalContext.current
+    val spoken = context.getString(R.string.widget_cd_done, context.getString(type.labelRes))
+    Box(
+        modifier = GlanceModifier
+            .size(Dimens.Widget.DoneSize, Dimens.Widget.DoneSize)
+            .background(ImageProvider(R.drawable.widget_done_background))
+            .clickable(actionRunCallback<WidgetDoneAction>(actionParametersOf(BreakTypeParam to type.name)))
+            .semantics { contentDescription = spoken },
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_check),
+            contentDescription = null,
+            colorFilter = ColorFilter.tint(fixed(Card)),
+            modifier = GlanceModifier.size(Dimens.Widget.DoneIcon, Dimens.Widget.DoneIcon),
+        )
+    }
+}
+
+private val BreakTypeParam = ActionParameters.Key<String>(WidgetDone.PARAM_BREAK_TYPE)
 
 private fun petDescription(context: Context, state: WidgetUiState): String =
     context.getString(R.string.widget_cd_pet, state.petName, context.getString(moodLabel(state.mood)))
@@ -399,14 +537,21 @@ private fun startBreak(context: Context, type: BreakType): Action =
 @Preview(widthDp = 110, heightDp = 110)
 @Composable
 internal fun WidgetSmallPreview() {
-    WidgetContent(WidgetPreviewStates.Tired, medium = false)
+    WidgetContent(WidgetPreviewStates.Tired, WigglebunWidget.SMALL)
 }
 
 @OptIn(ExperimentalGlancePreviewApi::class)
 @Preview(widthDp = 250, heightDp = 110)
 @Composable
 internal fun WidgetMediumPreview() {
-    WidgetContent(WidgetPreviewStates.Tired, medium = true)
+    WidgetContent(WidgetPreviewStates.Tired, WigglebunWidget.MEDIUM)
+}
+
+@OptIn(ExperimentalGlancePreviewApi::class)
+@Preview(widthDp = 250, heightDp = 130)
+@Composable
+internal fun WidgetMediumCelebratingPreview() {
+    WidgetContent(WidgetPreviewStates.Celebrating, WigglebunWidget.MEDIUM_TALL)
 }
 
 internal object WidgetPreviewStates {
@@ -426,6 +571,15 @@ internal object WidgetPreviewStates {
 
     /** A long streak: the chip's widest likely number. */
     val TiredLongStreak = Tired.copy(streakDays = 120)
+
+    /** Right after the widget's Done: the third break of the day, 5 sparks. */
+    val Celebrating = Happy.copy(minutes = 0, progress = 0f, since = LocalTime.of(14, 47), celebration = WidgetCelebration(sparks = 5, todayDone = 3, goal = 3, todayIsWorkDay = true))
+
+    /** A repeat of a type already done today: no sparks, the dots at 2 of 3. */
+    val CelebratingRepeat = Celebrating.copy(celebration = WidgetCelebration(sparks = 0, todayDone = 2, goal = 3, todayIsWorkDay = true))
+
+    /** The suggested break with the longest name, for the narrowest widget. */
+    val TiredShoulders = Tired.copy(suggestedBreak = BreakType.SHOULDERS)
 
     /** Just started sitting: an empty bar. */
     val JustStarted = Happy.copy(minutes = 0, progress = 0f, since = LocalTime.of(14, 47))

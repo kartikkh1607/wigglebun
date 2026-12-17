@@ -442,7 +442,8 @@
     <string name="widget_description">See how your pet is doing and take a Bun Break.</string>
     <!-- Under the minutes: when the sit timer started, a clock time that stays true between redraws, e.g. "since 2:15 PM" -->
     <string name="widget_since_time">since %1$s</string>
-    <string name="widget_take_break">Take a break</string>
+    <!-- TalkBack for the medium widget's green Done button: "Mark Neck stretch done" -->
+    <string name="widget_cd_done">Mark %1$s done</string>
     <string name="widget_sleeping_short">Zzz</string>
     <string name="widget_sleeping_title">Sleeping</string>
     <string name="widget_asleep_detail">Outside work hours</string>
@@ -450,6 +451,8 @@
     <string name="widget_cd_pet">%1$s, %2$s</string>
     <!-- TalkBack for the minutes, with the "since" line and the pet (both hidden at large font sizes): "32 min since your last break at 2:15 PM. Bun, tired" -->
     <string name="widget_cd_time_since">%1$s since your last break at %2$s. %3$s</string>
+    <!-- The same on a short medium widget, where only the "since" line is left out: "32 min since your last break at 2:15 PM." -->
+    <string name="widget_cd_time_since_short">%1$s since your last break at %2$s.</string>
     <string name="widget_mood_happy">happy</string>
     <string name="widget_mood_tired">tired</string>
     <string name="widget_mood_stiff">getting stiff</string>

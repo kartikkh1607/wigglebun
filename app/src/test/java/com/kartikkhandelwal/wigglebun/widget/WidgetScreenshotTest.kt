@@ -6,6 +6,7 @@ import android.os.Looper
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
 import androidx.glance.appwidget.GlanceRemoteViews
 import androidx.test.core.app.ApplicationProvider
@@ -34,9 +35,8 @@ class WidgetScreenshotTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun capture(name: String, state: WidgetUiState, size: DpSize) {
-        val medium = size.width >= WigglebunWidget.MEDIUM.width
         val remoteViews = runBlocking {
-            GlanceRemoteViews().compose(context, size) { WidgetContent(state, medium) }.remoteViews
+            GlanceRemoteViews().compose(context, size) { WidgetContent(state, size) }.remoteViews
         }
         val density = context.resources.displayMetrics.density
         val width = (size.width.value * density).roundToInt()
@@ -120,6 +120,52 @@ class WidgetScreenshotTest {
         android.provider.Settings.System.putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")
         capture("medium_24_hour", WidgetPreviewStates.Tired, WigglebunWidget.MEDIUM)
     }
+
+    // ---- Done on the widget, and the celebration after it. MEDIUM is the 110 dp minimum: the "since"
+    // line shows from MEDIUM_TALL (130 dp), which most 4×2 launchers give. ----
+
+    @Test
+    fun mediumTallTired() = capture("medium_tall_tired", WidgetPreviewStates.Tired, WigglebunWidget.MEDIUM_TALL)
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun mediumTallFontScale130() = capture("medium_tall_font_1_3", WidgetPreviewStates.Tired, WigglebunWidget.MEDIUM_TALL)
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun mediumTallFontScale200() = capture("medium_tall_font_2_0", WidgetPreviewStates.Tired, WigglebunWidget.MEDIUM_TALL)
+
+    /** The longest break name on the narrowest widget: two lines, never cut. */
+    @Test
+    fun mediumShoulders() = capture("medium_shoulders", WidgetPreviewStates.TiredShoulders, WigglebunWidget.MEDIUM)
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun mediumShouldersFontScale130() = capture("medium_shoulders_font_1_3", WidgetPreviewStates.TiredShoulders, WigglebunWidget.MEDIUM_TALL)
+
+    /** The full width most phones give a 4×2 widget. */
+    @Test
+    fun mediumWideTired() = capture("medium_wide_tired", WidgetPreviewStates.Tired, DpSize(320.dp, 150.dp))
+
+    @Test
+    fun mediumCelebrating() = capture("medium_celebrating", WidgetPreviewStates.Celebrating, WigglebunWidget.MEDIUM)
+
+    @Test
+    fun mediumTallCelebrating() = capture("medium_tall_celebrating", WidgetPreviewStates.Celebrating, WigglebunWidget.MEDIUM_TALL)
+
+    @Test
+    fun mediumCelebratingRepeat() = capture("medium_celebrating_repeat", WidgetPreviewStates.CelebratingRepeat, WigglebunWidget.MEDIUM)
+
+    @Test
+    @Config(fontScale = 1.3f)
+    fun mediumCelebratingFontScale130() = capture("medium_celebrating_font_1_3", WidgetPreviewStates.Celebrating, WigglebunWidget.MEDIUM)
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun mediumCelebratingFontScale200() = capture("medium_celebrating_font_2_0", WidgetPreviewStates.Celebrating, WigglebunWidget.MEDIUM)
+
+    @Test
+    fun smallCelebrating() = capture("small_celebrating", WidgetPreviewStates.Celebrating, WigglebunWidget.SMALL)
 
     /** M8: a collection pet on the widget (its own images, same ground line as Bun). */
     @Test
