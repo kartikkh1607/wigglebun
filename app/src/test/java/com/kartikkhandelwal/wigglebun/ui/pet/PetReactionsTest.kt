@@ -57,6 +57,34 @@ class PetReactionsTest {
         assertEquals(1f, motion.jumpScaleX, 0.001f)
     }
 
+    /** A greeting (A6): arms up and taller first, then a yawn, then back to the mood's own pose. */
+    @Test
+    fun aGreetingStretchesThenYawns() {
+        step(mood = Mood.TIRED)
+        motion.requestGreet()
+        repeat(FPS / 2) { step(mood = Mood.TIRED) }
+        assertTrue(motion.greetArmsUp)
+        assertTrue(motion.momentStretch > 0f)
+        repeat(FPS * 3 / 2) { step(mood = Mood.TIRED) } // 2 s in: the yawn
+        assertFalse(motion.greetArmsUp)
+        assertTrue(motion.yawn > 0.5f)
+        repeat(FPS * 2) { step(mood = Mood.TIRED) }
+        assertFalse(motion.greetArmsUp)
+        assertEquals(0f, motion.yawn, 0.001f)
+        assertEquals(0f, motion.momentStretch, 0.001f)
+    }
+
+    /** A sigh (A6): the body sinks a little, then comes back. */
+    @Test
+    fun aSighSinksAndComesBack() {
+        step(mood = Mood.TIRED)
+        motion.requestSigh()
+        repeat(FPS / 2) { step(mood = Mood.TIRED) }
+        assertTrue(motion.momentStretch < 0f)
+        repeat(FPS) { step(mood = Mood.TIRED) }
+        assertEquals(0f, motion.momentStretch, 0.001f)
+    }
+
     @Test
     fun aDirectionIsAUnitVectorOrNothing() {
         assertEquals(Offset(0f, 1f), lookDirection(Offset(100f, 100f), Offset(100f, 500f)))

@@ -84,6 +84,10 @@ fun PetView(
     lookAt: Offset = Offset.Unspecified,
     /** Each increase makes the pet hop once (not the value it starts with). Animated pets only. */
     hopSignal: Int = 0,
+    /** Each increase: one sigh (the body sinks a little). Animated pets only. */
+    sighSignal: Int = 0,
+    /** Each increase: one greeting, a stretch and a yawn. Animated pets only. */
+    greetSignal: Int = 0,
     energyTweenMillis: Int = ENERGY_TWEEN_MS,
 ) {
     val moodSpec = mood.spec()
@@ -119,6 +123,16 @@ fun PetView(
     LaunchedEffect(hopSignal) {
         if (hopSignal > hoppedFor && animated) motion.requestHop()
         hoppedFor = hopSignal
+    }
+    var sighedFor by remember { mutableIntStateOf(sighSignal) }
+    LaunchedEffect(sighSignal) {
+        if (sighSignal > sighedFor && animated) motion.requestSigh()
+        sighedFor = sighSignal
+    }
+    var greetedFor by remember { mutableIntStateOf(greetSignal) }
+    LaunchedEffect(greetSignal) {
+        if (greetSignal > greetedFor && animated) motion.requestGreet()
+        greetedFor = greetSignal
     }
     if (animated) {
         LaunchedEffect(motion) {
@@ -233,6 +247,30 @@ internal fun PetHomeReactionsPreview(spec: PetSpec = PetSpecs.Bun) {
                 val happy = Mood.HAPPY.spec()
                 Canvas(Modifier.size(120.dp, 126.dp)) {
                     drawPet(geometry, spec, happy, 1f, happy.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
+                }
+            }
+        }
+    }
+}
+
+/** Home's mood moments (A6): a greeting's stretch, its yawn, and a sigh at its deepest, on a tired pet. */
+@Preview(name = "Mood moments", widthDp = 420)
+@Composable
+internal fun PetMoodMomentsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames: List<PetMotion.() -> Unit> = listOf({ showGreetFrame(0.6f) }, { showGreetFrame(2.3f) }, { showSighFrame() })
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { frame ->
+                val geometry = rememberPetGeometry(spec)
+                val motion = remember(frame) { PetMotion().apply(frame) }
+                val tired = Mood.TIRED.spec()
+                Canvas(Modifier.size(120.dp, 126.dp)) {
+                    drawPet(geometry, spec, tired, Mood.TIRED.previewEnergy(), tired.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
                 }
             }
         }

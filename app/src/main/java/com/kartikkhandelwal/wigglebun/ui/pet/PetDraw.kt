@@ -84,7 +84,7 @@ internal fun DrawScope.drawPet(
                 // Skipped at 0: an identity rotate about another pivot still shifts anti-aliasing.
                 if (poseRotation != 0f) rotate(poseRotation, spec.torsoPivot)
                 translate(0f, poseLift - motion.bobAmplitude * breath)
-                scale(poseScaleX, poseScaleY * (1f + motion.breathAmplitude * breath + motion.yawnStretch), spec.pivot)
+                scale(poseScaleX, poseScaleY * (1f + motion.breathAmplitude * breath + motion.momentStretch), spec.pivot)
             }) {
                 drawBody(geometry, spec, mood, pose, energy, fillTop, motion, still, accessories)
             }
@@ -105,7 +105,8 @@ private fun DrawScope.drawBody(
     still: Boolean,
     accessories: List<AccessoryId>,
 ) {
-    val armPose = pose?.arms ?: mood.arms
+    // A greeting's stretch raises the arms; a pose's own arms win.
+    val armPose = pose?.arms ?: if (motion.greetArmsUp) ArmPose.Up else mood.arms
     val arms = geometry.arms[armPose.ordinal]
     // Rolled-back arms sit behind the body in the darker edge colour (more_stretch_frames.svg).
     val armColor = if (armPose == ArmPose.RollBack) spec.bodyEdgeColor else partColor(spec, spec.armsColoredAbove, fillTop)

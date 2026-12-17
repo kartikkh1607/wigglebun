@@ -42,6 +42,14 @@ private const val GAZE_Y = 4f
 /** How fast the eyes follow a look target (per second; about 150 ms to get there). */
 private const val GAZE_SPEED = 14f
 
+/** A sigh: the body sinks a little and comes back (Home, mood dropping). */
+private const val SIGH_SEC = 1.1f
+private const val SIGH_SINK = 0.035f
+/** A greeting: arms up in a stretch, then a yawn. */
+private const val GREET_STRETCH_SEC = 1.2f
+private const val GREET_YAWN_SEC = 2.2f
+private const val GREET_STRETCH = 0.04f
+
 /** A yawn stretches the body a little taller at its widest. */
 private const val YAWN_STRETCH = 0.035f
 
@@ -136,6 +144,21 @@ internal class PetMotion(private val random: Random = Random) {
     var rub = 0f
         private set
 
+    /** 0..1 through a sigh's sink (body a little shorter). */
+    var sigh = 0f
+        private set
+
+    /** Arms up for a greeting's stretch. */
+    var greetArmsUp = false
+        private set
+
+    /** 0..1: how far a greeting's stretch has the body up. */
+    var greetStretch = 0f
+        private set
+
+    /** Body scale from moments: taller while stretching or yawning, shorter while sighing. */
+    val momentStretch: Float get() = YAWN_STRETCH * yawn + GREET_STRETCH * greetStretch - SIGH_SINK * sigh
+
     /** Eyes squeezed (> <) for the relief of a back rub. */
     var squeeze = false
         private set
@@ -143,7 +166,6 @@ internal class PetMotion(private val random: Random = Random) {
     val rubDeg: Float get() = RUB_DEG * rub
     val armsDx: Float get() = RUB_ARMS * rub
     val armsDy: Float get() = -RUB_ARMS * abs(rub)
-    val yawnStretch: Float get() = YAWN_STRETCH * yawn
 
     /** Free-running seconds for looping extras (z's, sweat). Wraps every hour. */
     var loopSec = 0f
@@ -159,6 +181,10 @@ internal class PetMotion(private val random: Random = Random) {
     private var idleStartedAt = -1L
     private var lastIdleAction: IdleAction? = null
     private var hopRequested = false
+    private var sighRequested = false
+    private var greetRequested = false
+    private var sighAt = -1L
+    private var greetAt = -1L
     private var reactionHopAt = -1L
 
     /** 0 → 1 → 0 over one breath, eased (cosine). */
@@ -210,6 +236,7 @@ internal class PetMotion(private val random: Random = Random) {
             hopRequested = false
             reactionHopAt = nanos
         }
+        stepMoments(nanos, posed)
         stepJump()
 
         loopSec = ((nanos - startNanos) / NANOS_PER_SEC) % 3600f
@@ -269,6 +296,67 @@ internal class PetMotion(private val random: Random = Random) {
         val ease = min(1f, dt * GAZE_SPEED)
         gazeX += (targetX - gazeX) * ease
         gazeY += (targetY - gazeY) * ease
+    }
+
+    /** A sigh on the next frame (Home: the mood just dropped). */
+    fun requestSigh() {
+        sighRequested = true
+    }
+
+    /** A stretch and a yawn on the next frame (Home: back after a long sit). Stops a running idle action. */
+    fun requestGreet() {
+        greetRequested = true
+    }
+
+    /** Runs a requested sigh or greeting; a greeting's yawn takes over the idle yawn's outputs. */
+    private fun stepMoments(nanos: Long, posed: Boolean) {
+        if (sighRequested) {
+            sighRequested = false
+            sighAt = nanos
+        }
+        if (greetRequested) {
+            greetRequested = false
+            greetAt = nanos
+            endIdle()
+            // The idle action due next waits until the greeting is over.
+            nextIdleAt = maxOf(nextIdleAt, nanos + ((GREET_STRETCH_SEC + GREET_YAWN_SEC) * NANOS_PER_SEC).toLong())
+        }
+        sigh = 0f
+        greetArmsUp = false
+        greetStretch = 0f
+        // An idle yawn sets its own; otherwise only a greeting's yawn may open the mouth.
+        if (idleAction == null) yawn = 0f
+        if (posed) {
+            sighAt = -1L
+            greetAt = -1L
+            return
+        }
+        if (sighAt >= 0) {
+            val t = (nanos - sighAt) / NANOS_PER_SEC / SIGH_SEC
+            if (t >= 1f) sighAt = -1L else sigh = sin(PI_F * t)
+        }
+        if (greetAt >= 0) {
+            val sec = (nanos - greetAt) / NANOS_PER_SEC
+            applyGreet(sec)
+            if (sec >= GREET_STRETCH_SEC + GREET_YAWN_SEC) greetAt = -1L
+        }
+    }
+
+    /** [sec] into a greeting: arms up and the body stretched, then a yawn. */
+    private fun applyGreet(sec: Float) {
+        if (sec < GREET_STRETCH_SEC) {
+            greetArmsUp = true
+            greetStretch = holdEnvelope(sec / GREET_STRETCH_SEC, 0.3f)
+        } else if (sec < GREET_STRETCH_SEC + GREET_YAWN_SEC) {
+            yawn = holdEnvelope((sec - GREET_STRETCH_SEC) / GREET_YAWN_SEC, 0.3f)
+        }
+    }
+
+    /** Preview frames: [sec] into a greeting, or a sigh at its deepest. */
+    fun showGreetFrame(sec: Float) = applyGreet(sec)
+
+    fun showSighFrame() {
+        sigh = 1f
     }
 
     /** One little hop on the next frame (Home: a break card was marked done). Ignored while celebrating. */

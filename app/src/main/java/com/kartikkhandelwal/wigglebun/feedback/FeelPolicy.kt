@@ -3,7 +3,7 @@ package com.kartikkhandelwal.wigglebun.feedback
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
 
 /** Every sound the app can make (CLAUDE.md §11 "Feel"). Files live in res/raw; see design/sounds/LICENSES.md. */
-enum class FeelSound(val volume: Float) {
+enum class FeelSound(val volume: Float, val rate: Float = 1f) {
     TapSoft(0.6f),
     Toggle(0.35f),
     BunChirpBright(0.6f),
@@ -14,6 +14,9 @@ enum class FeelSound(val volume: Float) {
     Celebrate(0.8f),
     Sparks(0.5f),
     Success(0.8f),
+
+    /** The pet sighs as its mood drops: the low chirp, played slower (SoundPool rate) so it sounds tired. */
+    Sigh(0.35f, rate = 0.72f),
 }
 
 /** A sound and how long after the event it starts. */
