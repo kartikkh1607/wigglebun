@@ -149,16 +149,18 @@ class BreakSessionViewModelTest {
         vm.togglePause()
         assertTrue(drainFeel(vm).isEmpty())
 
-        // Step 2's time runs out: the next redraw (here the pause) pops once.
-        val stepMillis = BreakType.NECK.durationMinutes * 60_000L / vm.state.value.stepCount
-        now += stepMillis
+        // The step's time runs out: the next redraw (here the pause) pops once.
+        now += vm.state.value.remainingMillis
         vm.togglePause()
         assertEquals(listOf(FeelEvent.StepChanged(2)), drainFeel(vm))
         vm.togglePause()
 
-        // Next to the last step pops; Next on the last step does nothing, so it doesn't.
-        vm.nextStep()
-        assertEquals(listOf(FeelEvent.StepChanged(3)), drainFeel(vm))
+        // Next on to each later step pops; Next on the last step does nothing, so it doesn't.
+        while (!vm.state.value.isLastStep) {
+            val next = vm.state.value.stepIndex + 1
+            vm.nextStep()
+            assertEquals(listOf(FeelEvent.StepChanged(next)), drainFeel(vm))
+        }
         vm.nextStep()
         assertTrue(drainFeel(vm).isEmpty())
     }
