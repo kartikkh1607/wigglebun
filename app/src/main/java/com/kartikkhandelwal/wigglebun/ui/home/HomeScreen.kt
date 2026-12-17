@@ -89,6 +89,16 @@ private const val GLANCE_HOLD_MILLIS = 600L
 /** True when a break type is done in [now] that wasn't in [seen]: the pet hops (once, whatever the count). */
 internal fun newlyDone(seen: List<String>, now: List<String>): Boolean = now.any { it !in seen }
 
+/** The break types done in [now] that weren't in [seen]: only their cards pop (D3). */
+internal fun newlyDoneTypes(seen: List<String>, now: List<String>): List<String> = now.filter { it !in seen }
+
+/**
+ * Each break type's pop count (by [BreakType] ordinal), one higher for every type in [newly]. A
+ * card pops each time its count goes up. A plain list of numbers, so it can be saved.
+ */
+internal fun bumpPops(pops: List<Int>, newly: List<String>): List<Int> =
+    BreakType.entries.map { type -> pops.getOrElse(type.ordinal) { 0 } + if (type.name in newly) 1 else 0 }
+
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     sitRepository: SitRepository,
@@ -363,8 +373,14 @@ fun HomeScreen(
     val doneTypes = state.breaks.filter { it.doneToday }.map { it.type.name }
     var seenDone by rememberSaveable { mutableStateOf(doneTypes) }
     var hopSignal by rememberSaveable { mutableIntStateOf(0) }
+    // At the same moment, each newly done card's check pops and the header count slides up (D3).
+    var pops by rememberSaveable { mutableStateOf(List(BreakType.entries.size) { 0 }) }
     LaunchedEffect(doneTypes) {
-        if (newlyDone(seen = seenDone, now = doneTypes)) hopSignal++
+        val newly = newlyDoneTypes(seen = seenDone, now = doneTypes)
+        if (newly.isNotEmpty()) {
+            hopSignal++
+            pops = bumpPops(pops, newly)
+        }
         seenDone = doneTypes
     }
 
@@ -411,6 +427,7 @@ fun HomeScreen(
                     onOpen = { onOpenBreak(card.type) },
                     onCheck = { onCheck(card.type) },
                     onPress = { pressedAt = it },
+                    popSignal = pops.getOrElse(card.type.ordinal) { 0 },
                     modifier = Modifier
                         .padding(horizontal = Dimens.ScreenPadding)
                         // Mockup gap is 10 dp with the 3 dp edge drawn inside it.

@@ -2,9 +2,20 @@ package com.kartikkhandelwal.wigglebun.ui.home
 
 import com.kartikkhandelwal.wigglebun.feedback.FeelSound
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -33,7 +44,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.rememberUpdatedState
@@ -63,6 +76,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import com.kartikkhandelwal.wigglebun.R
 import com.kartikkhandelwal.wigglebun.domain.model.AccessoryId
 import com.kartikkhandelwal.wigglebun.domain.model.BreakType
@@ -74,6 +88,7 @@ import com.kartikkhandelwal.wigglebun.ui.components.PillCard
 import com.kartikkhandelwal.wigglebun.ui.components.SparkIcon
 import com.kartikkhandelwal.wigglebun.ui.components.SparksPill
 import com.kartikkhandelwal.wigglebun.ui.components.SpeechBubble
+import com.kartikkhandelwal.wigglebun.ui.motion.animationsEnabled
 import com.kartikkhandelwal.wigglebun.ui.iconRes
 import com.kartikkhandelwal.wigglebun.ui.labelRes
 import com.kartikkhandelwal.wigglebun.ui.pet.PetNameSentence
@@ -101,7 +116,9 @@ import com.kartikkhandelwal.wigglebun.ui.theme.Track
 import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunShapes
 import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunTextStyles
 import com.kartikkhandelwal.wigglebun.ui.tint
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -113,6 +130,17 @@ import java.util.Locale
 internal const val STAGGER_MILLIS = 40L
 private const val STAGGER_DURATION_MILLIS = 320
 private const val PROGRESS_TWEEN_MILLIS = 600
+
+// A break card turning done (D3): the check pops 0.85× → 1.12× → 1× and the icon tile gives one
+// small bounce, while the header's count slides up. Scale only, so the list never re-lays out.
+private const val CHECK_POP_FROM = 0.85f
+private const val CHECK_POP_PEAK = 1.12f
+internal const val CHECK_POP_PEAK_MILLIS = 140
+private const val CHECK_POP_MILLIS = 360
+private const val TILE_BOUNCE_PEAK = 1.08f
+private const val TILE_BOUNCE_DELAY_MILLIS = 60
+private const val TILE_BOUNCE_UP_MILLIS = 120
+private const val COUNT_SLIDE_MILLIS = 250
 
 private val H = Dimens.Home
 
@@ -498,14 +526,32 @@ fun BreaksHeader(doneCount: Int, totalCount: Int, modifier: Modifier = Modifier,
             color = Ink,
             modifier = Modifier.weight(1f).alignByBaseline(),
         )
-        Text(
-            stringResource(R.string.home_breaks_done, doneCount, totalCount),
-            style = WigglebunTextStyles.Count,
-            color = InkMuted,
+        // The count slides up when it goes up (the old one out the top, the new one in from
+        // below); a count that goes down (a new day) or "Remove animations" just changes it.
+        val animate = animationsEnabled()
+        AnimatedContent(
+            targetState = doneCount,
+            transitionSpec = { countTransition(rising = animate && targetState > initialState) },
+            label = "breaksDone",
             modifier = Modifier.alignByBaseline(),
-        )
+        ) { count ->
+            Text(
+                stringResource(R.string.home_breaks_done, count, totalCount),
+                style = WigglebunTextStyles.Count,
+                color = InkMuted,
+            )
+        }
     }
 }
+
+private fun countTransition(rising: Boolean): ContentTransform =
+    if (rising) {
+        val spec = tween<IntOffset>(COUNT_SLIDE_MILLIS, easing = FastOutSlowInEasing)
+        (slideInVertically(spec) { height -> height } togetherWith slideOutVertically(spec) { height -> -height })
+            .using(SizeTransform(clip = true))
+    } else {
+        (EnterTransition.None togetherWith ExitTransition.None).using(null)
+    }
 
 @Composable
 fun BreakCard(
@@ -515,8 +561,11 @@ fun BreakCard(
     modifier: Modifier = Modifier,
     /** Where a finger is pressing the card, in root coordinates, or Unspecified once it lifts (the pet glances there). */
     onPress: (Offset) -> Unit = {},
+    /** Each increase pops the check and bounces the icon once (the card just turned done, D3). */
+    popSignal: Int = 0,
 ) {
     val title = stringResource(card.type.labelRes)
+    val pop = rememberDonePop(popSignal)
     val source = remember { MutableInteractionSource() }
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val currentOnPress by rememberUpdatedState(onPress)
@@ -544,7 +593,17 @@ fun BreakCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(H.CardGap),
         ) {
-            BreakIconTile(card.type, H.IconTileSize, WigglebunShapes.IconTile, H.BreakIcon)
+            BreakIconTile(
+                card.type,
+                H.IconTileSize,
+                WigglebunShapes.IconTile,
+                H.BreakIcon,
+                modifier = Modifier.graphicsLayer {
+                    val scale = pop.tile()
+                    scaleX = scale
+                    scaleY = scale
+                },
+            )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(H.CardTextGap)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = Ink)
                 when {
@@ -567,9 +626,46 @@ fun BreakCard(
                 }
             }
             if (!card.doneToday) SparkReward(card.type.defaultReward)
-            CheckButton(done = card.doneToday, title = title, onClick = onCheck)
+            CheckButton(done = card.doneToday, title = title, onClick = onCheck, scale = pop.check)
         }
     }
+}
+
+/** The two scales a card reads while it pops, each 1 at rest. Read in graphicsLayer, so no recomposition. */
+internal class DonePop(val check: () -> Float, val tile: () -> Float)
+
+/**
+ * One pop each time [signal] goes up: the check 0.85× → 1.12× → 1× and the icon tile a small
+ * bounce, both within 0.4 s. Nothing on first show; the last signal played is saved with the
+ * card's item state, so rotation or scrolling the card away and back never plays it again. With
+ * "Remove animations" (or in a still screenshot) the card just shows done.
+ */
+@Composable
+internal fun rememberDonePop(signal: Int): DonePop {
+    val check = remember { Animatable(1f) }
+    val tile = remember { Animatable(1f) }
+    var poppedFor by rememberSaveable { mutableIntStateOf(signal) }
+    val animate = animationsEnabled()
+    LaunchedEffect(signal) {
+        if (signal <= poppedFor) return@LaunchedEffect
+        poppedFor = signal
+        if (!animate) return@LaunchedEffect
+        coroutineScope {
+            launch {
+                check.snapTo(CHECK_POP_FROM)
+                check.animateTo(1f, keyframes {
+                    durationMillis = CHECK_POP_MILLIS
+                    CHECK_POP_PEAK at CHECK_POP_PEAK_MILLIS using FastOutSlowInEasing
+                })
+            }
+            launch {
+                delay(TILE_BOUNCE_DELAY_MILLIS.toLong())
+                tile.animateTo(TILE_BOUNCE_PEAK, tween(TILE_BOUNCE_UP_MILLIS, easing = FastOutSlowInEasing))
+                tile.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+            }
+        }
+    }
+    return remember(check, tile) { DonePop(check = { check.value }, tile = { tile.value }) }
 }
 
 /** A card's spark reward: star and number on a pale yellow pill, read as "5 sparks". */
@@ -592,9 +688,9 @@ private fun SparkReward(sparks: Int) {
 
 /** The break's full-colour icon (design/ui_v2/icons) on its light tint. */
 @Composable
-internal fun BreakIconTile(type: BreakType, size: Dp, shape: Shape, iconSize: Dp) {
+internal fun BreakIconTile(type: BreakType, size: Dp, shape: Shape, iconSize: Dp, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier.size(size).clip(shape).background(type.tint),
+        modifier = modifier.size(size).clip(shape).background(type.tint),
         contentAlignment = Alignment.Center,
     ) {
         Image(painterResource(type.iconRes), contentDescription = null, modifier = Modifier.size(iconSize))
@@ -620,7 +716,7 @@ internal fun Reward(sparks: Int, modifier: Modifier = Modifier) {
  * it is a status indicator, not a button: repeat breaks go through the focused card's Done.
  */
 @Composable
-private fun CheckButton(done: Boolean, title: String, onClick: () -> Unit) {
+private fun CheckButton(done: Boolean, title: String, onClick: () -> Unit, scale: () -> Float = { 1f }) {
     val description = if (done) {
         stringResource(R.string.cd_break_done, title)
     } else {
@@ -637,6 +733,11 @@ private fun CheckButton(done: Boolean, title: String, onClick: () -> Unit) {
         // 52×48 face: at least the 48 dp touch target. Merged so "Neck stretch, done" stays its
         // own TalkBack stop instead of folding into the card's description.
         modifier = Modifier
+            .graphicsLayer {
+                val s = scale()
+                scaleX = s
+                scaleY = s
+            }
             .width(H.CheckWidth)
             .height(H.CheckHeight + H.CheckEdge)
             .semantics(mergeDescendants = true) { contentDescription = description },
