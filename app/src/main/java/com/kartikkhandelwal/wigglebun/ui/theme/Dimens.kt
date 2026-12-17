@@ -600,6 +600,21 @@ object Dimens {
         val RowsRadius = 22.dp
         val RowsDividerThickness = 1.5.dp
 
+        /** The gap between the main button and a second one under it (the reminders step's "Not now"). */
+        val CtaSecondaryGap = 10.dp
+
+        // Reminders step: the pet and a sample notification from it
+        val NotifyPanelHeight = 330.dp
+        val NotifyPetSize = 112.dp
+        val NotifyPreviewTop = 12.dp
+        val NotifyPreviewHorizontal = 28.dp
+        val NotifyPreviewRadius = 20.dp
+        val NotifyPreviewPadding = 14.dp
+        val NotifyPreviewIcon = 16.dp
+        val NotifyPreviewHeaderGap = 6.dp
+        val NotifyPreviewLineGap = 2.dp
+        val NotifyPreviewBottom = 18.dp
+
         // Interval: the two pets and the slider card
         val IntervalPetsTop = 96.dp
         val IntervalPetSize = 118.dp

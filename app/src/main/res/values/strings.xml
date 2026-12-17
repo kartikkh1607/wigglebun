@@ -171,6 +171,14 @@
     <string name="interval_recommended">Recommended</string>
     <string name="interval_minutes">%1$d min</string>
     <string name="interval_sheet">Remind me every</string>
+    <!-- Onboarding: the reminders step, before the first stretch. %1$s is the pet's name. -->
+    <string name="notify_title">Can %1$s nudge you?</string>
+    <string name="notify_body">It’s how %1$s tells you it’s time for a Bun Break, and how we warn you before a free trial charges you.</string>
+    <string name="notify_turn_on">Turn on reminders</string>
+    <!-- The sample notification's top line: the app's name, then when it arrived -->
+    <string name="notify_preview_header">%1$s · now</string>
+    <!-- TalkBack, before the sample notification is read out -->
+    <string name="notify_preview_description">Example reminder</string>
     <string name="stretch_title">Stretch with %1$s</string>
     <string name="stretch_body">One minute, right where you are. I’ll show you how.</string>
     <string name="stretch_start">Start stretching</string>
