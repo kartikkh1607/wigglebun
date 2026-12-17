@@ -3,6 +3,7 @@ package com.kartikkhandelwal.wigglebun.ui.paywall
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import java.time.DayOfWeek
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -70,6 +71,7 @@ import com.kartikkhandelwal.wigglebun.billing.displayPrice
 import com.kartikkhandelwal.wigglebun.billing.PlanOption
 import com.kartikkhandelwal.wigglebun.billing.Trial
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
+import com.kartikkhandelwal.wigglebun.domain.sitting.WorkSchedule
 import com.kartikkhandelwal.wigglebun.feedback.ConsumeFeel
 import com.kartikkhandelwal.wigglebun.feedback.FeelSound
 import com.kartikkhandelwal.wigglebun.feedback.tickClickable
@@ -194,15 +196,27 @@ fun PaywallScreen(state: PaywallUiState, petName: String, actions: PaywallAction
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                         Scene(petName, scale, Modifier.fillMaxWidth().height(sceneHeight))
                         SheetPanel(Modifier.fillMaxWidth().heightIn(min = viewport - sceneHeight)) {
-                            // The whole name, on a second line if it needs one: this is the screen's
-                            // title, not a card whose height a long name must not change.
-                            Text(
-                                stringResource(R.string.paywall_title, petName),
-                                style = MaterialTheme.typography.displayMedium.copy(fontSize = D.TitleSize).balanced(),
-                                color = Ink,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth().semantics { heading() },
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(D.NudgeGap)) {
+                                // The whole name, on a second line if it needs one: this is the screen's
+                                // title, not a card whose height a long name must not change.
+                                Text(
+                                    stringResource(R.string.paywall_title, petName),
+                                    style = MaterialTheme.typography.displayMedium.copy(fontSize = D.TitleSize).balanced(),
+                                    color = Ink,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth().semantics { heading() },
+                                )
+                                // What the pet will do for this user, from their own settings (the whole name here too).
+                                state.nudge?.let { plan ->
+                                    Text(
+                                        nudgeLine(petName, plan),
+                                        style = MaterialTheme.typography.bodyMedium.balanced(),
+                                        color = InkMuted,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
                             Benefits()
                             PlansSection(state, actions)
                             if (smallPrintInPanel) {
@@ -615,7 +629,8 @@ private fun LegalLink(text: String, onClick: () -> Unit) {
 /** States for previews and screenshot tests. Prices are sample data, as Play would format them in the US. */
 internal object PaywallPreviewStates {
     private val options = FakePremiumRepository.SAMPLE_OPTIONS
-    val yearly = PaywallUiState(PlansState.Ready(options), selected = PlanKind.YEARLY)
+    private val nudge = NudgePlan.Default
+    val yearly = PaywallUiState(PlansState.Ready(options), selected = PlanKind.YEARLY, nudge = nudge)
     val monthly = yearly.copy(selected = PlanKind.MONTHLY)
     val lifetime = yearly.copy(selected = PlanKind.LIFETIME)
 
@@ -623,6 +638,7 @@ internal object PaywallPreviewStates {
     val yearlyNoTrial = PaywallUiState(
         PlansState.Ready(options.copy(yearly = options.yearly?.copy(freeTrial = null))),
         selected = PlanKind.YEARLY,
+        nudge = nudge,
     )
 
     /** Long price texts, as in currencies with big numbers. */
@@ -635,9 +651,18 @@ internal object PaywallPreviewStates {
             ),
         ),
         selected = PlanKind.YEARLY,
+        nudge = nudge,
     )
-    val loading = PaywallUiState()
-    val problem = PaywallUiState(PlansState.Problem)
+    val loading = PaywallUiState(nudge = nudge)
+    val problem = PaywallUiState(PlansState.Problem, nudge = nudge)
+
+    /** Hours and interval someone picked: three days, 30 minutes, a night shift. */
+    val custom = yearly.copy(
+        nudge = NudgePlan(
+            intervalMinutes = 30,
+            schedule = WorkSchedule(setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY), 22 * 60, 6 * 60),
+        ),
+    )
     val notice = yearly.copy(notice = PaywallNotice.Network)
     val busy = yearly.copy(busy = true)
 }
@@ -678,6 +703,10 @@ internal fun PaywallProblemPreview() = PreviewPaywall(PaywallPreviewStates.probl
 @Preview(widthDp = 390, heightDp = 844)
 @Composable
 internal fun PaywallNoticePreview() = PreviewPaywall(PaywallPreviewStates.notice)
+
+@Preview(widthDp = 390, heightDp = 844)
+@Composable
+internal fun PaywallCustomNudgePreview() = PreviewPaywall(PaywallPreviewStates.custom)
 
 @Preview(widthDp = 390, heightDp = 844)
 @Composable

@@ -68,6 +68,15 @@ class PaywallScreenTest {
         assertEquals(listOf("purchase"), calls)
     }
 
+    /** The personal line under the title names the pet, the interval and the work days. */
+    @Test
+    fun theTitleHasThePersonalLine() {
+        show(PaywallPreviewStates.yearly)
+        composeRule.onNodeWithText("Bun will nudge you every 45 min, Mon to Fri, ", substring = true).assertExists()
+        show(PaywallPreviewStates.custom)
+        composeRule.onNodeWithText("Bun will nudge you every 30 min, Mon, Wed and Fri, ", substring = true).assertExists()
+    }
+
     /** No free phase in the store's offer: nothing on screen may promise a trial. */
     @Test
     fun yearlyWithoutAFreePhaseNeverSaysFreeTrial() {

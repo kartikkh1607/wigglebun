@@ -677,6 +677,8 @@ object Dimens {
         val PanelBottom = 12.dp
         /** The mockup has 27 sp in a wider panel; 25 keeps "Keep Bun moving with you" on one line down to 360 dp. */
         val TitleSize = 25.sp
+        /** Between the title and the personal line under it ("Bun will nudge you every 45 min, …"). */
+        val NudgeGap = 4.dp
         val BenefitGap = 8.dp
         val BenefitTile = 34.dp
         val BenefitTileRadius = 11.dp

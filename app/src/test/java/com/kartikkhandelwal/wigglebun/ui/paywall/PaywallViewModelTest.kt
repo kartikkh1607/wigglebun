@@ -11,7 +11,16 @@ import com.kartikkhandelwal.wigglebun.billing.PaywallOptions
 import com.kartikkhandelwal.wigglebun.billing.PlanKind
 import com.kartikkhandelwal.wigglebun.billing.PremiumState
 import com.kartikkhandelwal.wigglebun.feedback.FeelEvent
+import com.kartikkhandelwal.wigglebun.data.prefs.SettingsRepository
+import com.kartikkhandelwal.wigglebun.data.prefs.inMemoryPreferencesDataStore
+import com.kartikkhandelwal.wigglebun.data.time.FixedAppClock
+import com.kartikkhandelwal.wigglebun.domain.sitting.WorkSchedule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.withTimeout
+import java.time.DayOfWeek
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -34,11 +43,13 @@ import org.robolectric.annotation.Config
 class PaywallViewModelTest {
 
     private val repo = FakePremiumRepository()
+    private val storeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val settings = SettingsRepository(inMemoryPreferencesDataStore(storeScope), FixedAppClock())
     private val activity: Activity = Robolectric.buildActivity(Activity::class.java).get()
     private lateinit var viewModel: PaywallViewModel
 
     private fun start() {
-        viewModel = PaywallViewModel(repo)
+        viewModel = PaywallViewModel(repo, settings)
     }
 
     private val state get() = viewModel.state.value
@@ -49,6 +60,31 @@ class PaywallViewModelTest {
     @After
     fun tearDown() {
         viewModel.viewModelScope.cancel()
+        storeScope.cancel()
+    }
+
+    /** Nothing saved (every onboarding step skipped): the line says the defaults. */
+    @Test
+    fun theLineUsesTheDefaultsWhenNothingWasSaved() {
+        start()
+        val nudge = runBlocking { withTimeout(5_000) { viewModel.state.first { it.nudge != null }.nudge } }
+        assertEquals(NudgePlan(45, WorkSchedule.Default), nudge)
+    }
+
+    /** What onboarding saved is what the line says, and it follows a later change. */
+    @Test
+    fun theLineUsesTheSavedIntervalAndHours() {
+        val nights = WorkSchedule(setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), 22 * 60, 6 * 60)
+        runBlocking {
+            settings.setInterval(30)
+            settings.setSchedule(nights)
+        }
+        start()
+        val expected = NudgePlan(30, nights)
+        assertEquals(expected, runBlocking { withTimeout(5_000) { viewModel.state.first { it.nudge == expected }.nudge } })
+
+        runBlocking { settings.setInterval(60) }
+        assertEquals(60, runBlocking { withTimeout(5_000) { viewModel.state.first { it.nudge?.intervalMinutes == 60 }.nudge?.intervalMinutes } })
     }
 
     @Test
