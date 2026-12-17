@@ -21,8 +21,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -154,12 +157,34 @@ fun SettingsScreenRoute(
     val context = LocalContext.current
     var pickingTime by rememberSaveable { mutableStateOf<WorkTime?>(null) }
     var pickingInterval by rememberSaveable { mutableStateOf(false) }
+    // Bun hops and the "On" chip pops when a setup step opened from here turns on while Settings is
+    // open (back from the system dialog, the phone's settings or the launcher), D2. Plain remember,
+    // not saved: rotation or coming back to the tab starts from what is on now, so it never replays.
+    var armed by remember { mutableStateOf(emptySet<SetupCard>()) }
+    var seenOn by remember { mutableStateOf<Set<SetupCard>?>(null) }
+    var cheerSignal by remember { mutableIntStateOf(0) }
+    var chipPops by remember { mutableStateOf(List(SetupCard.entries.size) { 0 }) }
     SetupCardsRoute(setupViewModel) { setup, openSetup ->
+        val onNow = setup.cards.filter { it.status == SetupStatus.ON }.map { it.card }.toSet()
+        LaunchedEffect(onNow) {
+            val newly = seenOn?.let { seen -> newlyOn(seen, onNow, armed) }.orEmpty()
+            if (newly.isNotEmpty()) {
+                cheerSignal++
+                chipPops = bumpChipPops(chipPops, newly)
+                armed = armed - newly
+            }
+            seenOn = onNow
+        }
         SettingsScreen(
             state = loaded,
             setup = setup,
+            cheerSignal = cheerSignal,
+            chipPops = chipPops,
             actions = SettingsActions(
-                onOpenSetup = openSetup,
+                onOpenSetup = { card ->
+                    armed = armed + card
+                    openSetup(card)
+                },
                 onToggleDay = viewModel::onToggleDay,
                 onPickTime = { pickingTime = it },
                 onSaveHours = viewModel::onSaveHours,
@@ -192,6 +217,7 @@ fun SettingsScreenRoute(
         PetSheet(onDismiss = { pickingInterval = false }) {
             IntervalSheetContent(
                 initial = loaded.intervalMinutes,
+                pet = loaded.pet,
                 onDone = {
                     viewModel.onIntervalPicked(it)
                     pickingInterval = false
@@ -212,8 +238,12 @@ fun SettingsScreen(
     actions: SettingsActions,
     modifier: Modifier = Modifier,
     badge: PremiumBadge? = null,
+    /** Each increase: the "Bun & you" pet hops once with its arms up (a setup step just turned on, D2). */
+    cheerSignal: Int = 0,
+    /** Each setup step's chip-pop count, by [SetupCard] ordinal; a chip pops when its count goes up. */
+    chipPops: List<Int> = emptyList(),
 ) {
-    OnSurface(Surfaces.Settings) { SettingsContent(state, setup, actions, badge, modifier) }
+    OnSurface(Surfaces.Settings) { SettingsContent(state, setup, actions, badge, cheerSignal, chipPops, modifier) }
 }
 
 @Composable
@@ -222,6 +252,8 @@ private fun SettingsContent(
     setup: SetupCardsUi,
     actions: SettingsActions,
     badge: PremiumBadge?,
+    cheerSignal: Int,
+    chipPops: List<Int>,
     modifier: Modifier,
 ) {
     val petName = state.pet.displayName()
@@ -239,12 +271,19 @@ private fun SettingsContent(
             color = Ink,
             modifier = Modifier.padding(start = S.TextInset, end = S.TextInset, bottom = S.TitleBottom).semantics { heading() },
         )
-        PetAndYouCard(state, petName, badge, actions)
+        PetAndYouCard(state, petName, badge, actions, cheerSignal)
 
         SectionLabel(R.string.settings_your_setup)
         GroupedCard {
             setup.cards.forEach { ui ->
-                row { SetupSettingsRow(ui, petName, onOpen = { actions.onOpenSetup(ui.card) }) }
+                row {
+                    SetupSettingsRow(
+                        ui,
+                        petName,
+                        onOpen = { actions.onOpenSetup(ui.card) },
+                        popSignal = chipPops.getOrElse(ui.card.ordinal) { 0 },
+                    )
+                }
             }
         }
 
@@ -299,7 +338,7 @@ private fun SettingsContent(
  * breaks so far. Tapping it opens the Pet tab. The name never adds a line ([PetNameSentence]).
  */
 @Composable
-private fun PetAndYouCard(state: SettingsUiState, petName: String, badge: PremiumBadge?, actions: SettingsActions) {
+private fun PetAndYouCard(state: SettingsUiState, petName: String, badge: PremiumBadge?, actions: SettingsActions, cheerSignal: Int) {
     val summary = petSummary(state.streakDays, state.totalBreaks)
     // With a big font the chip goes under the text, like a row's value (SettingsRow), so the name keeps its room.
     val badgeBelow = LocalDensity.current.fontScale >= S.BadgeBelowFontScale
@@ -329,7 +368,10 @@ private fun PetAndYouCard(state: SettingsUiState, petName: String, badge: Premiu
                     spec = state.pet.spec,
                     name = petName,
                     accessories = state.pet.wearing,
-                    animated = false,
+                    // Still between reactions (no breathing loop); one hop with arms up when a setup step turns on.
+                    idle = false,
+                    hopSignal = cheerSignal,
+                    cheerSignal = cheerSignal,
                     modifier = Modifier.size(S.HeaderPetWidth, S.HeaderPetHeight).clearAndSetSemantics {},
                 )
             }
@@ -741,7 +783,7 @@ internal fun SettingsTimeSheetPreview() {
 internal fun SettingsIntervalSheetPreview() {
     SheetStillFrame(
         screen = { SettingsScreen(SettingsPreviewStates.Default, SettingsPreviewStates.Mixed, SettingsActions()) },
-        sheet = { IntervalSheetContent(SettingsPreviewStates.Default.intervalMinutes, onDone = {}) },
+        sheet = { IntervalSheetContent(SettingsPreviewStates.Default.intervalMinutes, onDone = {}, pet = SettingsPreviewStates.Default.pet) },
     )
 }
 
