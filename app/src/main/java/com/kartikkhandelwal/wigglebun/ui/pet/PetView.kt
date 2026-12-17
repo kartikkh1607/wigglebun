@@ -275,6 +275,35 @@ internal fun PetMoodMomentsPreview(spec: PetSpec = PetSpecs.Bun) {
     }
 }
 
+/** The celebrations (A7), each at its most telling moment: double hop, spin (mid-turn), wave (arm out), big hop. */
+@Preview(name = "Celebrations", widthDp = 420)
+@Composable
+internal fun PetCelebrationsPreview(spec: PetSpec = PetSpecs.Bun) {
+    val frames = listOf(
+        Celebration.DoubleHop to 0.3f,
+        Celebration.Spin to 0.55f,
+        Celebration.Wave to 0.25f,
+        Celebration.BigHop to 0.55f,
+    )
+    WigglebunTheme {
+        FlowRow(
+            modifier = Modifier.background(Cream).padding(Dimens.ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            verticalArrangement = Arrangement.spacedBy(Dimens.ListGap),
+            maxItemsInEachRow = 3,
+        ) {
+            frames.forEach { (kind, sec) ->
+                val geometry = rememberPetGeometry(spec)
+                val motion = remember(kind, sec) { PetMotion().apply { showCelebrationFrame(kind, sec) } }
+                val celebrate = Mood.CELEBRATE.spec()
+                Canvas(Modifier.size(120.dp, 126.dp)) {
+                    drawPet(geometry, spec, celebrate, 1f, celebrate.leanDeg, motion, still = true, sleepZSide = SleepZSide.RIGHT)
+                }
+            }
+        }
+    }
+}
+
 /** Each idle action this pet can do, at its most visible moment, in the mood it plays in. */
 @Preview(name = "Idle actions", widthDp = 420)
 @Composable

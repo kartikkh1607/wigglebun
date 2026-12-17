@@ -24,6 +24,39 @@ private const val HOP_SEC = 0.9f
 private const val SECOND_HOP_AT_SEC = 1.1f
 private const val HOP_HEIGHT = 20f
 
+/** A spin: one higher, slower hop with a full turn in the air. */
+private const val SPIN_HEIGHT = 30f
+private const val SPIN_STRETCH = 1.4f
+/** A wave: two small hops while one arm waves (up, out, up, out) and the body sways. */
+private const val WAVE_SEC = 2.2f
+private const val WAVE_HOP_HEIGHT = 8f
+private const val WAVE_SWAY_DEG = 5f
+private const val WAVE_FLAPS_PER_SEC = 3f
+/** A big hop: one slow, high hop with a long hang. */
+private const val BIG_HOP_HEIGHT = 34f
+private const val BIG_HOP_STRETCH = 1.6f
+
+/** The ways a pet celebrates a break (A7). Every one lands before CELEBRATE's 3 s are up. */
+enum class Celebration { DoubleHop, Spin, Wave, BigHop }
+
+/**
+ * Picks the next [Celebration] at random, never the one picked last time. [Shared] remembers the
+ * last pick for the whole app, so two breaks in a row look different even on different screens.
+ */
+class CelebrationPicker(private val random: Random = Random) {
+    var last: Celebration? = null
+        private set
+
+    fun next(): Celebration {
+        val choices = Celebration.entries.filter { it != last }
+        return choices[random.nextInt(choices.size)].also { last = it }
+    }
+
+    companion object {
+        val Shared = CelebrationPicker()
+    }
+}
+
 /** Idle actions (A4): one every [IDLE_MIN_GAP_SEC]–[IDLE_MAX_GAP_SEC] seconds, counted from the last one's start. */
 private const val IDLE_MIN_GAP_SEC = 15f
 private const val IDLE_MAX_GAP_SEC = 40f
@@ -86,7 +119,10 @@ private val StiffActions = setOf(IdleAction.LookLeft, IdleAction.LookRight, Idle
  * A fresh instance (never stepped) is the still pose used by previews and screenshots.
  */
 @Stable
-internal class PetMotion(private val random: Random = Random) {
+internal class PetMotion(
+    private val random: Random = Random,
+    private val celebrations: CelebrationPicker = CelebrationPicker.Shared,
+) {
     var frameNanos by mutableLongStateOf(0L)
         private set
 
@@ -107,6 +143,22 @@ internal class PetMotion(private val random: Random = Random) {
     var jumpScaleX = 1f
         private set
     var jumpScaleY = 1f
+        private set
+
+    /** How the pet celebrates this time; picked each time it enters CELEBRATE. */
+    var celebration = Celebration.DoubleHop
+        private set
+
+    /** A spin's turn, degrees about the body's middle (0 otherwise). */
+    var spinDeg = 0f
+        private set
+
+    /** A wave's sway, degrees about the feet (0 otherwise). */
+    var swayDeg = 0f
+        private set
+
+    /** A wave's waving arms, or null. */
+    var waveArms: ArmPose? = null
         private set
 
     /** Seconds since the pet entered CELEBRATE, or -1. */
@@ -227,6 +279,7 @@ internal class PetMotion(private val random: Random = Random) {
 
         if (mood != lastMood) {
             celebrateStartedAt = if (mood == Mood.CELEBRATE) nanos else -1L
+            if (mood == Mood.CELEBRATE) celebration = celebrations.next()
             lastMood = mood
         }
         celebrateSec = if (celebrateStartedAt >= 0) (nanos - celebrateStartedAt) / NANOS_PER_SEC else -1f
@@ -416,17 +469,10 @@ internal class PetMotion(private val random: Random = Random) {
 
     /** Squash and stretch hops (CLAUDE.md §7): 1.1×0.85 → 0.92×1.1 → 1×1. */
     private fun stepJump() {
-        val c = celebrateSec
-        val u = when {
-            c < 0f -> -1f
-            c < HOP_SEC -> c
-            c >= SECOND_HOP_AT_SEC && c < SECOND_HOP_AT_SEC + HOP_SEC -> c - SECOND_HOP_AT_SEC
-            else -> -1f
-        }
-        if (u >= 0f) {
-            hop(u, HOP_HEIGHT)
-            return
-        }
+        spinDeg = 0f
+        swayDeg = 0f
+        waveArms = null
+        if (celebrateSec >= 0f && celebrate(celebration, celebrateSec)) return
         if (reactionHopAt >= 0) {
             val r = (lastNanos - reactionHopAt) / NANOS_PER_SEC
             if (r < HOP_SEC) {
@@ -441,6 +487,53 @@ internal class PetMotion(private val random: Random = Random) {
             return
         }
         hop(-1f, HOP_HEIGHT)
+    }
+
+    /** [sec] into a celebration of [kind]; false once it is over, so the pet stands as usual. */
+    private fun celebrate(kind: Celebration, sec: Float): Boolean {
+        when (kind) {
+            Celebration.DoubleHop -> {
+                val u = when {
+                    sec < HOP_SEC -> sec
+                    sec >= SECOND_HOP_AT_SEC && sec < SECOND_HOP_AT_SEC + HOP_SEC -> sec - SECOND_HOP_AT_SEC
+                    else -> -1f
+                }
+                if (u < 0f) return false
+                hop(u, HOP_HEIGHT)
+            }
+            Celebration.Spin -> {
+                val u = sec / SPIN_STRETCH
+                if (u >= HOP_SEC) return false
+                hop(u, SPIN_HEIGHT)
+                // One full turn while off the ground (launch to landing), eased in and out.
+                val air = ((u - 0.12f) / (0.70f - 0.12f)).coerceIn(0f, 1f)
+                spinDeg = 360f * (0.5f - 0.5f * cos(PI_F * air))
+            }
+            Celebration.Wave -> {
+                if (sec >= WAVE_SEC) return false
+                val half = WAVE_SEC / 2f
+                val hopAt = sec % half
+                hop(if (hopAt < HOP_SEC) hopAt else -1f, WAVE_HOP_HEIGHT)
+                swayDeg = WAVE_SWAY_DEG * sin(PI_F * sec / WAVE_SEC) * sin(PI_F * sec * WAVE_FLAPS_PER_SEC)
+                waveArms = if ((sec * WAVE_FLAPS_PER_SEC).toInt() % 2 == 0) ArmPose.ReachRight else ArmPose.Up
+            }
+            Celebration.BigHop -> {
+                val u = sec / BIG_HOP_STRETCH
+                if (u >= HOP_SEC) return false
+                hop(u, BIG_HOP_HEIGHT)
+            }
+        }
+        return true
+    }
+
+    /** Preview and screenshot frames: [sec] into a celebration of [kind], with no frame loop. */
+    fun showCelebrationFrame(kind: Celebration, sec: Float) {
+        celebration = kind
+        celebrateSec = sec
+        spinDeg = 0f
+        swayDeg = 0f
+        waveArms = null
+        if (!celebrate(kind, sec)) hop(-1f, HOP_HEIGHT)
     }
 
     /** One hop [u] seconds in (negative: standing), [height] viewBox units high. */

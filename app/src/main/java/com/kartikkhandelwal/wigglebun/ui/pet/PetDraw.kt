@@ -30,6 +30,9 @@ private const val Z_LOOP_SEC = 2.4f
 private const val SWEAT_LOOP_SEC = 1.8f
 private const val CONFETTI_POP_SEC = 0.45f
 
+/** A celebration's spin turns about this point, this far above the ground (viewBox units): about the body's middle. */
+private const val SPIN_PIVOT_HEIGHT = 72f
+
 /**
  * Draws one frame of the pet, layer by layer in SVG order (feet, arms, silhouette fill,
  * ears_inner, eyes, cheeks, mouth, extras). Everything is drawn in viewBox units after one
@@ -70,6 +73,8 @@ internal fun DrawScope.drawPet(
 
         withTransform({
             translate(0f, motion.jumpY)
+            // A celebration's spin turns the whole pet about its middle, feet included (it is in the air).
+            if (motion.spinDeg != 0f) rotate(motion.spinDeg, Offset(spec.pivot.x, spec.groundY - SPIN_PIVOT_HEIGHT))
             scale(motion.jumpScaleX, motion.jumpScaleY, Offset(spec.pivot.x, spec.groundY))
         }) {
             // Feet stay planted: they don't lean, breathe or take the pose transform (CLAUDE.md §7).
@@ -80,7 +85,7 @@ internal fun DrawScope.drawPet(
             withTransform({
                 // Mood lean tips the whole body over the feet; a pose rotation (neck stretch)
                 // turns only the upper body about the lower torso, as in neck_stretch_frames.svg.
-                rotate(leanDeg + motion.rubDeg, spec.pivot)
+                rotate(leanDeg + motion.rubDeg + motion.swayDeg, spec.pivot)
                 // Skipped at 0: an identity rotate about another pivot still shifts anti-aliasing.
                 if (poseRotation != 0f) rotate(poseRotation, spec.torsoPivot)
                 translate(0f, poseLift - motion.bobAmplitude * breath)
@@ -105,8 +110,8 @@ private fun DrawScope.drawBody(
     still: Boolean,
     accessories: List<AccessoryId>,
 ) {
-    // A greeting's stretch raises the arms; a pose's own arms win.
-    val armPose = pose?.arms ?: if (motion.greetArmsUp) ArmPose.Up else mood.arms
+    // A celebration's wave and a greeting's stretch set the arms; a pose's own arms win.
+    val armPose = pose?.arms ?: motion.waveArms ?: if (motion.greetArmsUp) ArmPose.Up else mood.arms
     val arms = geometry.arms[armPose.ordinal]
     // Rolled-back arms sit behind the body in the darker edge colour (more_stretch_frames.svg).
     val armColor = if (armPose == ArmPose.RollBack) spec.bodyEdgeColor else partColor(spec, spec.armsColoredAbove, fillTop)
