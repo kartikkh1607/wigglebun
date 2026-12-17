@@ -75,4 +75,6 @@ internal val EmberSpec = PetSpec(
     sleepZAnchorLeft = Offset(39f, 46f),
     // HEAD over the flame's tip.
     accessoryAnchors = AccessorySpecs.DefaultAnchors + (AccessorySlot.HEAD to AccessoryAnchor(Offset(100f, 50f), scale = 0.9f)),
+    // Its tap chirps and sigh (B2): a bright little flame: a touch higher than Bun
+    voice = 1.15f,
 )
