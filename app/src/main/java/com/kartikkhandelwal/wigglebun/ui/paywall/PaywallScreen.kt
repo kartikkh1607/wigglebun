@@ -1,5 +1,6 @@
 package com.kartikkhandelwal.wigglebun.ui.paywall
 
+import com.kartikkhandelwal.wigglebun.ui.components.drawSparkle
 import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import android.app.Activity
 import android.content.Context
@@ -51,9 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -302,10 +301,10 @@ private fun Scene(petName: String, scale: Float, waveSignal: Int, modifier: Modi
             fun at(x: Float, y: Float) = Offset(size.width / 2 + (x - MOCKUP_CENTRE_X) * unit, y * unit)
             drawCircle(PaywallHalo, radius = D.HaloOuter.toPx() * scale, center = at(MOCKUP_CENTRE_X, D.HaloY.value))
             drawCircle(BreakSky, radius = D.HaloInner.toPx() * scale, center = at(MOCKUP_CENTRE_X, D.HaloY.value))
-            sparkle(at(74f, 106f), 10f * unit, Card)
-            sparkle(at(318f, 126.6f), 8.6f * unit, Card)
-            sparkle(at(300f, 66f), 8f * unit, Sun)
-            sparkle(at(86f, 58.6f), 6.6f * unit, BreakWater)
+            drawSparkle(at(74f, 106f), 10f * unit, Card)
+            drawSparkle(at(318f, 126.6f), 8.6f * unit, Card)
+            drawSparkle(at(300f, 66f), 8f * unit, Sun)
+            drawSparkle(at(86f, 58.6f), 6.6f * unit, BreakWater)
             drawCircle(Card, radius = 3f * unit, center = at(104f, 160f))
             drawCircle(Card, radius = 3.4f * unit, center = at(292f, 78f))
         }
@@ -328,23 +327,6 @@ private const val MOCKUP_CENTRE_X = 195f
 
 /** The wave starts once the screen has faded in. */
 private const val WAVE_DELAY_MILLIS = 350L
-
-/** A four-point sparkle: arms [radius] long with a waist of 0.3. */
-private fun DrawScope.sparkle(centre: Offset, radius: Float, color: Color) {
-    val waist = radius * 0.3f
-    val path = Path().apply {
-        moveTo(centre.x, centre.y - radius)
-        lineTo(centre.x + waist, centre.y - waist)
-        lineTo(centre.x + radius, centre.y)
-        lineTo(centre.x + waist, centre.y + waist)
-        lineTo(centre.x, centre.y + radius)
-        lineTo(centre.x - waist, centre.y + waist)
-        lineTo(centre.x - radius, centre.y)
-        lineTo(centre.x - waist, centre.y - waist)
-        close()
-    }
-    drawPath(path, color)
-}
 
 /** The three approved benefit lines (CLAUDE.md §6.8), in this order. */
 @Composable

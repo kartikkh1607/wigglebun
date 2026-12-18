@@ -100,12 +100,7 @@ class SettingsViewModel @Inject constructor(
 
     fun onToggleDay(day: DayOfWeek) = editHours { it.toggled(day) }
 
-    fun onTimePicked(time: WorkTime, minute: Int) = editHours {
-        when (time) {
-            WorkTime.START -> it.copy(startMinute = minute)
-            WorkTime.END -> it.copy(endMinute = minute)
-        }
-    }
+    fun onTimePicked(time: WorkTime, minute: Int) = editHours { it.withTime(time, minute) }
 
     private fun editHours(change: (WorkHoursDraft) -> WorkHoursDraft) {
         val current = hoursEdit.value ?: state.value?.hours ?: return

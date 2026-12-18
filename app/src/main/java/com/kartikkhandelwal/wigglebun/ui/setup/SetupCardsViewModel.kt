@@ -4,9 +4,6 @@ import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.core.content.ContextCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -19,6 +16,7 @@ import com.kartikkhandelwal.wigglebun.data.prefs.DeviceLocal
 import com.kartikkhandelwal.wigglebun.data.prefs.MovementStore
 import com.kartikkhandelwal.wigglebun.data.repo.SitRepository
 import com.kartikkhandelwal.wigglebun.notify.ReminderNotifier
+import com.kartikkhandelwal.wigglebun.notify.hasNotificationPermission
 import com.kartikkhandelwal.wigglebun.widget.WigglebunWidgetReceiver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -74,8 +72,7 @@ open class SetupStatusReader @Inject constructor(
 ) {
     open fun read(shouldShowRationale: (String) -> Boolean): SystemSetup {
         val widgets = AppWidgetManager.getInstance(context)
-        val notificationPermissionMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        val notificationPermissionMissing = !context.hasNotificationPermission()
         return SystemSetup(
             notificationsOn = notifier.canPost(),
             notificationsNeedPermission = notificationPermissionMissing,

@@ -26,6 +26,12 @@ class WorkHoursDraftTest {
     }
 
     @Test
+    fun aPickedTimeMovesOnlyItsEnd() {
+        assertEquals(nineToSix.copy(startMinute = 8 * 60), nineToSix.withTime(WorkTime.START, 8 * 60))
+        assertEquals(nineToSix.copy(endMinute = 2 * 60), nineToSix.withTime(WorkTime.END, 2 * 60))
+    }
+
+    @Test
     fun noDaysIsAProblem() {
         assertEquals(WorkHoursProblem.NO_DAYS, nineToSix.copy(days = emptySet()).problem)
     }

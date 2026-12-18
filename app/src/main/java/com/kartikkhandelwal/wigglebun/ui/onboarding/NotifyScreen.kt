@@ -2,7 +2,6 @@ package com.kartikkhandelwal.wigglebun.ui.onboarding
 
 import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,10 +27,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.kartikkhandelwal.wigglebun.R
 import com.kartikkhandelwal.wigglebun.domain.model.Mood
+import com.kartikkhandelwal.wigglebun.notify.hasNotificationPermission
 import com.kartikkhandelwal.wigglebun.ui.pet.PetSpecs
 import com.kartikkhandelwal.wigglebun.ui.pet.PetView
 import com.kartikkhandelwal.wigglebun.ui.theme.Card
@@ -53,9 +52,7 @@ internal fun needsNotificationStep(sdkInt: Int, granted: () -> Boolean): Boolean
     sdkInt >= Build.VERSION_CODES.TIRAMISU && !granted()
 
 /** [needsNotificationStep] for this phone, read when Interval moves on. */
-internal fun Context.shouldShowNotificationStep(): Boolean = needsNotificationStep(Build.VERSION.SDK_INT) {
-    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-}
+internal fun Context.shouldShowNotificationStep(): Boolean = needsNotificationStep(Build.VERSION.SDK_INT) { hasNotificationPermission() }
 
 /**
  * The reminders step: "Turn on reminders" opens the system's own dialog, and whatever the answer

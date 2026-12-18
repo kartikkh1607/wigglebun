@@ -1,5 +1,6 @@
 package com.kartikkhandelwal.wigglebun.ui.breaksession
 
+import com.kartikkhandelwal.wigglebun.ui.components.drawSparkle
 import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import com.kartikkhandelwal.wigglebun.ui.motion.animationsEnabled
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,7 +44,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -227,24 +227,8 @@ private const val RING_PULSE_UP_MILLIS = 110
 /** Two white four-point sparkles in the disc, at the mockup's spots (58, 70) and (246, 98) of 300. */
 private fun DrawScope.drawSparkles() {
     val unit = size.minDimension / 300f
-    sparkle(Offset(58f * unit, 76f * unit), 8f * unit)
-    sparkle(Offset(246f * unit, 102f * unit), 6f * unit)
-}
-
-private fun DrawScope.sparkle(centre: Offset, arm: Float) {
-    val waist = arm * 0.3f
-    val path = Path().apply {
-        moveTo(centre.x, centre.y - arm)
-        lineTo(centre.x + waist, centre.y - waist)
-        lineTo(centre.x + arm, centre.y)
-        lineTo(centre.x + waist, centre.y + waist)
-        lineTo(centre.x, centre.y + arm)
-        lineTo(centre.x - waist, centre.y + waist)
-        lineTo(centre.x - arm, centre.y)
-        lineTo(centre.x - waist, centre.y - waist)
-        close()
-    }
-    drawPath(path, Card)
+    drawSparkle(Offset(58f * unit, 76f * unit), 8f * unit)
+    drawSparkle(Offset(246f * unit, 102f * unit), 6f * unit)
 }
 
 /**
