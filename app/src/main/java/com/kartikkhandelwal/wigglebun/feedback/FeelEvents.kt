@@ -77,7 +77,7 @@ fun ConsumeFeel(events: Flow<FeelEvent>) {
                             withFrameNanos { }
                             val kind = picker.last ?: Celebration.DoubleHop
                             delay((kind.firstLandingSec * MILLIS_PER_SEC).toLong())
-                            feel.confirm()
+                            feel.landing()
                         }
                     } else {
                         feel.confirm()
@@ -87,7 +87,7 @@ fun ConsumeFeel(events: Flow<FeelEvent>) {
                 is FeelEvent.Adopted -> {
                     // The confirm and the jingle both come as the filled pet jumps (at once with
                     // "Remove animations", when there is no fill).
-                    feel.confirm(delayMillis = if (animate) event.jingleAfterMillis else 0L)
+                    feel.adopted(jumpAfterMillis = if (animate) event.jingleAfterMillis else 0L)
                     feel.play(FeelSound.Success, delayMillis = if (animate) event.jingleAfterMillis else 0L)
                 }
                 FeelEvent.BreakStarted -> feel.play(FeelSound.BreakStart)

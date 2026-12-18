@@ -12,6 +12,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.os.VibrationEffect
+import android.provider.Settings
 import android.os.Vibrator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -115,7 +116,7 @@ class FeelPlayer @Inject constructor(
     /** A pet tap reaction, chirping in the pet's [voice]; false (and nothing played) while the 800 ms cooldown runs. */
     fun tryBunTap(haptic: HapticFeedback, mood: Mood, voice: Float = 1f): Boolean {
         if (!policy.tryBunTap()) return false
-        vibrate(haptic, Buzz.Tick)
+        signature(haptic, Signature.PetTap)
         play(FeelPolicy.bunChirp(mood), voice = voice)
         return true
     }
@@ -133,6 +134,44 @@ class FeelPlayer @Inject constructor(
         val vibrator = context.getSystemService(Vibrator::class.java) ?: return@lazy true
         vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_TICK) != Vibrator.VIBRATION_EFFECT_SUPPORT_NO
     }
+
+    /**
+     * A [Signature] haptic after [delayMillis] (at once for 0): the composed effect on a phone that
+     * can play all of it, the signature's system fallback everywhere else. The policy is checked
+     * when it fires.
+     */
+    internal fun signature(haptic: HapticFeedback, signature: Signature, delayMillis: Long = 0L) {
+        val fire = Runnable {
+            if (!policy.mayVibrate()) return@Runnable
+            if (!playSignature(signature)) vibrate(haptic, signature.fallback)
+        }
+        if (delayMillis <= 0L) fire.run() else main.postDelayed(fire, delayMillis)
+    }
+
+    private val vibrator: Vibrator? by lazy { context.getSystemService(Vibrator::class.java) }
+
+    /** Signatures this phone can play whole, asked once each (a composition with one missing primitive plays nothing). */
+    private val playable = HashMap<Signature, Boolean>()
+
+    /**
+     * True when the signature was handled here: played, or deliberately silent because the phone's
+     * Touch feedback setting is off (the Vibrator doesn't check it for us, a view's haptic does).
+     * False means "use the fallback".
+     */
+    private fun playSignature(signature: Signature): Boolean {
+        // Per-primitive support checks are only reliable from Android 12 (on 11 they always say yes).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        if (!policy.mayVibrateDirectly()) return true
+        if (!touchFeedbackOn()) return true
+        val v = vibrator ?: return false
+        if (!v.hasVibrator()) return false
+        val canPlay = playable.getOrPut(signature) { SignatureEffects.supported(v, signature) }
+        if (!canPlay) return false
+        return runCatching { SignatureEffects.play(v, signature) }.isSuccess
+    }
+
+    private fun touchFeedbackOn(): Boolean =
+        Settings.System.getInt(context.contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0
 
     /** [vibrate] after [delayMillis] (at once for 0), checking the policy again when it fires. */
     internal fun vibrateLater(haptic: HapticFeedback, wanted: Buzz, delayMillis: Long) {
@@ -241,6 +280,26 @@ class Feel internal constructor(private val player: FeelPlayer?, private val hap
         val p = player ?: return
         haptic?.let { p.vibrateLater(it, Buzz.Confirm, delayMillis) }
         sound?.let { p.play(it, delayMillis) }
+    }
+
+    /** The pet's first touchdown in a break's celebration (a signature haptic, else Confirm). */
+    fun landing() {
+        val p = player ?: return
+        haptic?.let { p.signature(it, Signature.Landing) }
+    }
+
+    /**
+     * A pet was adopted: the adoption signature (a swell, then a thud as the pet jumps, [jumpAfterMillis]
+     * from now), else Confirm on the jump. Only after the adoption succeeded.
+     */
+    fun adopted(jumpAfterMillis: Long) {
+        val p = player ?: return
+        val h = haptic ?: return
+        if (jumpAfterMillis <= 0L) {
+            p.signature(h, Signature.Adoption)
+        } else {
+            p.signature(h, Signature.Adoption, (jumpAfterMillis - ADOPTION_SWELL_LEAD_MILLIS).coerceAtLeast(0L))
+        }
     }
 
     /** An action that was blocked. */

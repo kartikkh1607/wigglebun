@@ -134,4 +134,13 @@ class FeelPolicyTest {
         assertEquals(FeelPolicy.MAX_RATE, FeelPolicy.rate(FeelSound.BunChirpMid, 5f))
         assertEquals(FeelPolicy.MIN_RATE, FeelPolicy.rate(FeelSound.BunChirpMid, 0.1f))
     }
+
+    @Test fun `a signature haptic through the Vibrator also needs the foreground`() {
+        assertTrue(policy().mayVibrateDirectly())
+        foreground = false
+        assertFalse(policy().mayVibrateDirectly())
+        foreground = true
+        haptics = false
+        assertFalse(policy().mayVibrateDirectly())
+    }
 }

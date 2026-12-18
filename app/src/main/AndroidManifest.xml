@@ -14,6 +14,10 @@
          permission covers the Transition API (the step counter needs none there). -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="com.google.android.gms.permission.ACTIVITY_RECOGNITION" />
+    <!-- Signature haptics (motion PR 6): the Vibrator plays composed effects on phones that support
+         every primitive in them. Normal permission, granted at install, no prompt. Everyday ticks
+         still go through the view's performHapticFeedback, which needs no permission. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".WigglebunApp"

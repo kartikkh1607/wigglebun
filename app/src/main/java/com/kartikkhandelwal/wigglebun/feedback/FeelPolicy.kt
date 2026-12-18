@@ -47,6 +47,12 @@ class FeelPolicy(
 
     fun mayVibrate(): Boolean = hapticsOn()
 
+    /**
+     * A signature haptic played through the Vibrator (not a view) also needs the app in the
+     * foreground: unlike a view's haptic, nothing else stops it from buzzing with the screen off.
+     */
+    fun mayVibrateDirectly(): Boolean = hapticsOn() && isForeground()
+
     /** Sounds need all three: foreground, the Sounds setting, and a normal ringer. */
     fun maySound(): Boolean = isForeground() && soundsOn() && ringerNormal()
 
