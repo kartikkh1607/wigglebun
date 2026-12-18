@@ -55,6 +55,7 @@ import com.kartikkhandelwal.wigglebun.domain.rewards.Streak
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButton
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkySurface
 import com.kartikkhandelwal.wigglebun.ui.components.SparkIcon
+import com.kartikkhandelwal.wigglebun.ui.components.drawSparkle
 import com.kartikkhandelwal.wigglebun.ui.pet.PetNameSentence
 import com.kartikkhandelwal.wigglebun.ui.pet.PetSpec
 import com.kartikkhandelwal.wigglebun.ui.pet.PetSpecs
@@ -257,8 +258,8 @@ private fun DrawScope.drawScene(scale: Float, topInset: Float) {
     val unit = scale * density
     val centre = Offset(size.width / 2f, topInset + CENTRE_Y * unit)
     drawCircle(CelebrateHalo, radius = HALO_RADIUS * unit, center = centre)
-    sparkle(Offset(centre.x + (90f - CENTRE_X) * unit, centre.y + (160f - CENTRE_Y) * unit), 10f * unit)
-    sparkle(Offset(centre.x + (300f - CENTRE_X) * unit, centre.y + (150f - CENTRE_Y) * unit), 8.6f * unit)
+    drawSparkle(Offset(centre.x + (90f - CENTRE_X) * unit, centre.y + (160f - CENTRE_Y) * unit), 10f * unit)
+    drawSparkle(Offset(centre.x + (300f - CENTRE_X) * unit, centre.y + (150f - CENTRE_Y) * unit), 8.6f * unit)
 
     // The rug: a shadow, the top, and a dotted stitch line.
     val rugCentre = Offset(centre.x, topInset + RUG_Y * unit)
@@ -277,22 +278,6 @@ private fun DrawScope.drawScene(scale: Float, topInset: Float) {
 }
 
 private fun Float.toRadians(): Float = (this * PI / 180.0).toFloat()
-
-private fun DrawScope.sparkle(centre: Offset, arm: Float) {
-    val waist = arm * 0.3f
-    val path = Path().apply {
-        moveTo(centre.x, centre.y - arm)
-        lineTo(centre.x + waist, centre.y - waist)
-        lineTo(centre.x + arm, centre.y)
-        lineTo(centre.x + waist, centre.y + waist)
-        lineTo(centre.x, centre.y + arm)
-        lineTo(centre.x - waist, centre.y + waist)
-        lineTo(centre.x - arm, centre.y)
-        lineTo(centre.x - waist, centre.y - waist)
-        close()
-    }
-    drawPath(path, Card)
-}
 
 /** A white card on the green wall: a Sun tile with the spark, a Fredoka title and an optional line under it. */
 @Composable

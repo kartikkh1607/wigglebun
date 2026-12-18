@@ -114,12 +114,7 @@ class OnboardingViewModel @Inject constructor(private val settings: SettingsRepo
 
     fun onToggleDay(day: DayOfWeek) = editHours { it.toggled(day) }
 
-    fun onTimePicked(time: WorkTime, minute: Int) = editHours {
-        when (time) {
-            WorkTime.START -> it.copy(startMinute = minute)
-            WorkTime.END -> it.copy(endMinute = minute)
-        }
-    }
+    fun onTimePicked(time: WorkTime, minute: Int) = editHours { it.withTime(time, minute) }
 
     /** The same start and end is never flagged on the way (18–18 between 9–18 and 18–02 is fine), as in Settings. */
     private fun editHours(change: (WorkHoursDraft) -> WorkHoursDraft) {

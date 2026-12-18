@@ -1,15 +1,12 @@
 package com.kartikkhandelwal.wigglebun.notify
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.net.Uri
-import android.os.Build
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -71,12 +68,7 @@ class ReminderNotifier @Inject constructor(
      * the first stretch) and after that from the Home and Settings setup cards; until it is
      * granted, reminders (the trial-end one too) silently no-op and the in-app timer keeps working (§10).
      */
-    fun canPost(): Boolean {
-        if (!manager.areNotificationsEnabled()) return false
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
-    }
+    fun canPost(): Boolean = manager.areNotificationsEnabled() && context.hasNotificationPermission()
 
     /** Returns true if the reminder was posted. */
     @SuppressLint("MissingPermission") // checked in canPost()

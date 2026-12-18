@@ -65,14 +65,13 @@ import com.kartikkhandelwal.wigglebun.ui.components.GroupedCard
 import com.kartikkhandelwal.wigglebun.ui.components.LegalLinks
 import com.kartikkhandelwal.wigglebun.ui.components.SettingsRow
 import com.kartikkhandelwal.wigglebun.ui.components.StatusChip
-import com.kartikkhandelwal.wigglebun.ui.home.formatTime
-import com.kartikkhandelwal.wigglebun.ui.home.minuteOfDay
 import com.kartikkhandelwal.wigglebun.ui.iconRes
 import com.kartikkhandelwal.wigglebun.ui.labelRes
 import com.kartikkhandelwal.wigglebun.ui.onboarding.DayChips
 import com.kartikkhandelwal.wigglebun.ui.onboarding.IntervalSheetContent
 import com.kartikkhandelwal.wigglebun.ui.onboarding.SheetStillFrame
 import com.kartikkhandelwal.wigglebun.ui.onboarding.TimeSheetContent
+import com.kartikkhandelwal.wigglebun.ui.onboarding.TimeValue
 import com.kartikkhandelwal.wigglebun.ui.onboarding.WorkHoursDraft
 import com.kartikkhandelwal.wigglebun.ui.onboarding.WorkHoursProblem
 import com.kartikkhandelwal.wigglebun.ui.onboarding.WorkTime
@@ -449,11 +448,6 @@ private fun WorkHoursCard(state: SettingsUiState, actions: SettingsActions) {
             ) { TimeValue(state.hours.endMinute) }
         }
     }
-}
-
-@Composable
-private fun TimeValue(minute: Int) {
-    Text(formatTime(minuteOfDay(minute)), style = MaterialTheme.typography.titleLarge, color = Ink)
 }
 
 /**

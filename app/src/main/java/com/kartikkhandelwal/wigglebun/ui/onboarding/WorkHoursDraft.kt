@@ -33,6 +33,12 @@ data class WorkHoursDraft(
 
     fun toggled(day: DayOfWeek): WorkHoursDraft = copy(days = if (day in days) days - day else days + day)
 
+    /** The start or end moved to [minute] (minutes after midnight). */
+    fun withTime(time: WorkTime, minute: Int): WorkHoursDraft = when (time) {
+        WorkTime.START -> copy(startMinute = minute)
+        WorkTime.END -> copy(endMinute = minute)
+    }
+
     fun toSchedule(): WorkSchedule = WorkSchedule(days, startMinute, endMinute)
 
     companion object {

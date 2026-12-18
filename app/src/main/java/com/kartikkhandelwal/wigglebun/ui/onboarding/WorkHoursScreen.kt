@@ -227,8 +227,9 @@ private fun StartEndRows(draft: WorkHoursDraft, onPickTime: (WorkTime) -> Unit) 
     }
 }
 
+/** A work-hours time on the right of its row, in the phone's 12/24-hour form (onboarding and Settings). */
 @Composable
-private fun TimeValue(minute: Int) {
+internal fun TimeValue(minute: Int) {
     Text(formatTime(minuteOfDay(minute)), style = MaterialTheme.typography.titleLarge, color = Ink)
 }
 
