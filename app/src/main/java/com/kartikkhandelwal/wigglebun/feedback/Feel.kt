@@ -134,6 +134,11 @@ class FeelPlayer @Inject constructor(
         vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_TICK) != Vibrator.VIBRATION_EFFECT_SUPPORT_NO
     }
 
+    /** [vibrate] after [delayMillis] (at once for 0), checking the policy again when it fires. */
+    internal fun vibrateLater(haptic: HapticFeedback, wanted: Buzz, delayMillis: Long) {
+        if (delayMillis <= 0L) vibrate(haptic, wanted) else main.postDelayed({ vibrate(haptic, wanted) }, delayMillis)
+    }
+
     internal fun vibrate(haptic: HapticFeedback, wanted: Buzz) {
         if (!policy.mayVibrate()) return
         // Still the system's haptic through the view, so the phone's touch-feedback setting applies.
@@ -142,6 +147,7 @@ class FeelPlayer @Inject constructor(
             // ContextClick is the lighter of the two candidates on most phones; see the PR notes.
             Buzz.Tick -> haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
             Buzz.Segment -> haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            Buzz.FrequentTick -> haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             Buzz.ToggleOn -> haptic.performHapticFeedback(HapticFeedbackType.ToggleOn)
             Buzz.ToggleOff -> haptic.performHapticFeedback(HapticFeedbackType.ToggleOff)
             Buzz.Confirm -> haptic.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -179,7 +185,7 @@ class FeelPlayer @Inject constructor(
     }
 }
 
-internal enum class Buzz { Tick, Segment, ToggleOn, ToggleOff, Confirm, Reject }
+internal enum class Buzz { Tick, Segment, FrequentTick, ToggleOn, ToggleOff, Confirm, Reject }
 
 /**
  * The buzz to perform: a toggle or a segment tick falls back to the light [Buzz.Tick] (a context
@@ -189,7 +195,7 @@ internal enum class Buzz { Tick, Segment, ToggleOn, ToggleOff, Confirm, Reject }
 internal fun resolveBuzz(buzz: Buzz, tickEffectSupported: Boolean): Buzz =
     if (buzz in NeedsTickEffect && !tickEffectSupported) Buzz.Tick else buzz
 
-private val NeedsTickEffect = setOf(Buzz.ToggleOn, Buzz.ToggleOff, Buzz.Segment)
+private val NeedsTickEffect = setOf(Buzz.ToggleOn, Buzz.ToggleOff, Buzz.Segment, Buzz.FrequentTick)
 
 /**
  * What composables use. Previews and screenshot tests get [Silent], which does nothing.
@@ -211,17 +217,30 @@ class Feel internal constructor(private val player: FeelPlayer?, private val hap
         haptic?.let { p.vibrate(it, Buzz.Segment) }
     }
 
+    /**
+     * One of many quick steps in a row (the sparks count rolling up): the system's lightest tick,
+     * so a run of them purrs instead of tapping. End the run with [tick].
+     */
+    fun frequentTick() {
+        val p = player ?: return
+        haptic?.let { p.vibrate(it, Buzz.FrequentTick) }
+    }
+
     fun toggle(on: Boolean, withSound: Boolean = true) {
         val p = player ?: return
         haptic?.let { p.vibrate(it, if (on) Buzz.ToggleOn else Buzz.ToggleOff) }
         if (withSound) p.play(FeelSound.Toggle)
     }
 
-    /** Something changed the app's data. Never fire it before the repository call has returned. */
-    fun confirm(sound: FeelSound? = null) {
+    /**
+     * Something changed the app's data. Never fire it before the repository call has returned.
+     * [delayMillis] times the buzz to the picture (the adopted pet's jump); the policy is checked
+     * again when it fires.
+     */
+    fun confirm(sound: FeelSound? = null, delayMillis: Long = 0L) {
         val p = player ?: return
-        haptic?.let { p.vibrate(it, Buzz.Confirm) }
-        sound?.let { p.play(it) }
+        haptic?.let { p.vibrateLater(it, Buzz.Confirm, delayMillis) }
+        sound?.let { p.play(it, delayMillis) }
     }
 
     /** An action that was blocked. */

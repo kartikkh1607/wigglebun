@@ -102,7 +102,8 @@ fun rememberRollingCount(target: Int): Int {
         for (i in 1..steps) {
             delay(SparkRoll.STEP_MILLIS)
             shown = rollValue(from, target, i, steps)
-            feel.tick()
+            // The steps purr (the system's lightest tick); the last one, on the new balance, clicks.
+            if (i < steps) feel.frequentTick() else feel.tick()
         }
     }
     // A spend, or "Remove animations", shows the new number in this very frame, not one frame later
