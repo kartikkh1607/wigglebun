@@ -1,6 +1,11 @@
 package com.kartikkhandelwal.wigglebun.ui.collection
 
 import com.kartikkhandelwal.wigglebun.feedback.LocalFeel
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.unit.LayoutDirection
+import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.drawBehind
@@ -91,6 +96,13 @@ private val AccessoryId.blurbRes: Int
 @Composable
 internal fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) -> Unit, modifier: Modifier = Modifier) {
     val feel = LocalFeel.current
+    // The white thumb slides between the halves like an iOS segmented control (motion PR 4);
+    // with "Remove animations" it jumps, as every Compose spring does then.
+    val thumb by animateFloatAsState(
+        targetValue = selected.ordinal.toFloat(),
+        animationSpec = Motion.snappy(),
+        label = "collectionThumb",
+    )
     Row(
         modifier
             .fillMaxWidth()
@@ -99,16 +111,21 @@ internal fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) -
             .clip(WigglebunShapes.Pill)
             .background(CollectionSwitchTrack)
             .padding(C.TabsInnerPadding)
+            .drawBehind { drawSelectedTab(thumb, CollectionTab.entries.size) }
             .selectableGroup(),
     ) {
         CollectionTab.entries.forEach { tab ->
             val isSelected = tab == selected
+            val labelColor by animateColorAsState(
+                targetValue = if (isSelected) Ink else CollectionSwitchText,
+                animationSpec = Motion.quick(),
+                label = "collectionTabLabel",
+            )
             Box(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(WigglebunShapes.Pill)
-                    .then(if (isSelected) Modifier.drawBehind { drawSelectedTab() } else Modifier)
                     .selectable(
                         selected = isSelected,
                         role = Role.Tab,
@@ -123,7 +140,7 @@ internal fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) -
                 Text(
                     stringResource(if (tab == CollectionTab.PETS) R.string.collection_tab_pets else R.string.collection_tab_accessories),
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (isSelected) Ink else CollectionSwitchText,
+                    color = labelColor,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -133,13 +150,19 @@ internal fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) -
     }
 }
 
-/** The selected half: its edge, then the white face above it (box-shadow 0 2px 0 in the mockup). */
-private fun DrawScope.drawSelectedTab() {
+/**
+ * The selected half (the thumb): its edge, then the white face above it (box-shadow 0 2px 0 in the
+ * mockup). [position] is the selected index, fractional while it slides; mirrored right to left.
+ */
+private fun DrawScope.drawSelectedTab(position: Float, count: Int) {
     val edge = C.TabSelectedEdge.toPx()
+    val width = size.width / count
+    val start = width * position
+    val left = if (layoutDirection == LayoutDirection.Rtl) size.width - start - width else start
     val faceHeight = size.height - edge
     val radius = CornerRadius(faceHeight / 2)
-    drawRoundRect(CollectionSwitchEdge, topLeft = Offset(0f, edge), size = Size(size.width, faceHeight), cornerRadius = radius)
-    drawRoundRect(Card, size = Size(size.width, faceHeight), cornerRadius = radius)
+    drawRoundRect(CollectionSwitchEdge, topLeft = Offset(left, edge), size = Size(width, faceHeight), cornerRadius = radius)
+    drawRoundRect(Card, topLeft = Offset(left, 0f), size = Size(width, faceHeight), cornerRadius = radius)
 }
 
 /** Every accessory, tried on by the pet that is with you, two per row. */
