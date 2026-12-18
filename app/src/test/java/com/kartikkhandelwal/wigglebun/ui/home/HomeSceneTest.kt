@@ -2,6 +2,7 @@ package com.kartikkhandelwal.wigglebun.ui.home
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -48,6 +49,9 @@ class HomeSceneTest {
         composeRule.waitForIdle()
         composeRule.mainClock.autoAdvance = false
         node.performSemanticsAction(SemanticsActions.OnClick)
+        // The tap writes state outside a composition; with the clock paused nothing else would
+        // tell the recomposer, and the next frame would still show the mood's line.
+        Snapshot.sendApplyNotifications()
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeByFrame()
     }

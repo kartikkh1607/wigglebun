@@ -3,6 +3,7 @@ package com.kartikkhandelwal.wigglebun.ui.home
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
@@ -93,6 +94,7 @@ class HomeScreenshotTest {
         // Hold the clock, so the answer is still up when the picture is taken.
         composeRule.mainClock.autoAdvance = false
         composeRule.onNodeWithText("Feeling bouncy!").performSemanticsAction(SemanticsActions.OnClick)
+        Snapshot.sendApplyNotifications()
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.mainClock.advanceTimeByFrame()
         composeRule.onRoot().captureRoboImage("home_tap_answer.png")
