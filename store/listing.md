@@ -89,6 +89,7 @@ shows a locked Home; Collection, the pet's page and Settings stay open.
 **Permissions to justify if asked**
 - `ACTIVITY_RECOGNITION`: so walking resets the sit timer automatically; asked only from a card in the app, processed on the device.
 - `POST_NOTIFICATIONS`: break reminders and the trial-end reminder.
+- `VIBRATE`: a few richer haptics (a break's celebration, adopting a pet, petting the pet) on phones that support them; never asked, never used in the background.
 - No exact alarms, no location, no foreground service.
 
 **Government apps / Financial features / News:** No.
