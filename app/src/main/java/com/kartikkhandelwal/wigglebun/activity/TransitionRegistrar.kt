@@ -9,12 +9,12 @@ import com.google.android.gms.location.ActivityRecognition
 import com.google.android.gms.location.ActivityTransition
 import com.google.android.gms.location.ActivityTransitionRequest
 import com.google.android.gms.location.DetectedActivity
-import com.google.android.gms.tasks.Task
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.resume
 
 private const val TAG = "Movement"
 
@@ -47,15 +47,24 @@ open class TransitionRegistrar @Inject constructor(
     @SuppressLint("MissingPermission") // checked via permissions.granted()
     open suspend fun register(): Boolean {
         if (!permissions.granted()) return false
-        return runCatching { client.requestActivityTransitionUpdates(request, pendingIntent()).awaitSuccess() }
-            .onFailure { Log.w(TAG, "Transition registration failed", it) }
-            .getOrDefault(false)
+        return try {
+            client.requestActivityTransitionUpdates(request, pendingIntent()).await()
+            true
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive() // our caller was cancelled: don't report a failure
+            Log.w(TAG, "Transition registration failed", e)
+            false
+        }
     }
 
     @SuppressLint("MissingPermission")
     open suspend fun unregister() {
-        runCatching { client.removeActivityTransitionUpdates(pendingIntent()).awaitSuccess() }
-            .onFailure { Log.w(TAG, "Transition unregister failed", it) }
+        try {
+            client.removeActivityTransitionUpdates(pendingIntent()).await()
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "Transition unregister failed", e)
+        }
     }
 
     /**
@@ -72,14 +81,5 @@ open class TransitionRegistrar @Inject constructor(
 
     private companion object {
         const val REQUEST_CODE = 200
-    }
-}
-
-/** Minimal Task → suspend bridge (avoids a kotlinx-coroutines-play-services dependency). */
-private suspend fun Task<Void>.awaitSuccess(): Boolean = suspendCancellableCoroutine { cont ->
-    addOnSuccessListener { if (cont.isActive) cont.resume(true) }
-    addOnFailureListener { e ->
-        Log.w(TAG, "Play services task failed", e)
-        if (cont.isActive) cont.resume(false)
     }
 }

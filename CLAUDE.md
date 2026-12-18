@@ -48,7 +48,7 @@ A cute virtual-pet app that gets desk workers and students to **stand up, stretc
 | Local DB | Room |
 | Settings | DataStore (Preferences) |
 | Background | WorkManager + inexact `AlarmManager` (`setAndAllowWhileIdle`) |
-| Movement | Google Play services Activity Recognition **Transition API**: `WALKING` / `RUNNING` enter+exit and `STILL` enter+exit (`ON_FOOT` is not a supported Transition API activity). Step counter (`TYPE_STEP_COUNTER`) as a best-effort fallback |
+| Movement | Google Play services Activity Recognition **Transition API**: `WALKING` / `RUNNING` enter+exit and `STILL` enter+exit (`ON_FOOT` is not a supported Transition API activity). Step counter (`TYPE_STEP_COUNTER`) as a best-effort fallback. Play services `Task`s are awaited with `kotlinx-coroutines-play-services` |
 | Widget | Jetpack Glance (`androidx.glance:glance-appwidget`, stable 1.2.x) |
 | Billing | RevenueCat Android SDK (wraps Google Play Billing Library 8+/9.x; does server-side verification + acknowledgement so no own backend is needed) |
 | Images | Vector drawables (SVG imported via Android Studio "Vector Asset") + PNG for widget mood images |
