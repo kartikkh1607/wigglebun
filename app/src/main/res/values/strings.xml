@@ -327,7 +327,6 @@
     <string name="setup_widget_manual">Touch and hold your home screen, choose Widgets, then find Wigglebun.</string>
     <string name="setup_blocked">Turned off in your phone’s settings</string>
     <string name="setup_status_on">On</string>
-    <string name="setup_status_off">Off</string>
     <string name="setup_status_added">Added</string>
     <string name="setup_allow">Continue</string>
     <string name="setup_turn_on">Turn on</string>
@@ -352,7 +351,6 @@
     <string name="session_done">Done</string>
     <!-- Countdown, e.g. 0:11 -->
     <string name="session_countdown" translatable="false">%1$d:%2$02d</string>
-    <string name="cd_close_break">Close break</string>
     <!-- Read by TalkBack when a new step starts: "Step 2 of 4. Slowly tilt…" -->
     <string name="cd_step_instruction">%1$s. %2$s. %3$s</string>
     <!-- Countdown for TalkBack, e.g. "1 minute 30 seconds left" -->

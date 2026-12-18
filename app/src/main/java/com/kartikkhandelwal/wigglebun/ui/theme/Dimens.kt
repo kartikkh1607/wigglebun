@@ -184,8 +184,6 @@ object Dimens {
         val TopBarButton = 48.dp
         val TextHorizontal = 32.dp
         val TextGap = 10.dp
-        val CtaBottomShort = 16.dp
-        val DotsBottomShort = 16.dp
 
         // Wake-up: the artboard's positions, which a short phone or a big font squeezes
         /** The scene never shrinks below this share of the artboard; the text then scrolls instead. */
@@ -247,9 +245,6 @@ object Dimens {
         val NameCtaBottom = 32.dp
 
         // Work hours and interval (no mockup)
-        val QuestionTop = 8.dp
-        val QuestionGap = 12.dp
-        val QuestionAnswerTop = 4.dp
         val DayChip = 40.dp
         /** The least space between two day circles; narrower cells shrink the circles. */
         val DayChipGap = 6.dp
@@ -315,8 +310,6 @@ object Dimens {
         val IconTile = 44.dp
         val Icon = 32.dp
         val RowGap = 12.dp
-        val ChipHorizontal = 12.dp
-        val ChipVertical = 4.dp
         val NotNowMinSize = 48.dp
         val SheetHorizontal = 24.dp
         val SheetBottom = 24.dp
@@ -494,7 +487,6 @@ object Dimens {
 
         // Celebration: the scene is drawn 390 × 400 and scaled
         val SceneHeight = 400.dp
-        val SceneWidth = 390.dp
         /**
          * What the title and subtitle, then each reward card and the streak card, need at normal
          * font size; the scene (pet and glow) gets the rest, so three cards still fit on 390 x 844.
