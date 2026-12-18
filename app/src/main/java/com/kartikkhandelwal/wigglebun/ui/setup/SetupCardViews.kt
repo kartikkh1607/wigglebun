@@ -1,9 +1,8 @@
 package com.kartikkhandelwal.wigglebun.ui.setup
 
+import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import com.kartikkhandelwal.wigglebun.feedback.tickClickable
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -197,7 +196,7 @@ private fun rememberChipPop(signal: Int): () -> Float {
         feel.tick()
         if (!animate) return@LaunchedEffect
         scale.snapTo(CHIP_POP_FROM)
-        scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+        scale.animateTo(1f, Motion.pop())
     }
     return { scale.value }
 }

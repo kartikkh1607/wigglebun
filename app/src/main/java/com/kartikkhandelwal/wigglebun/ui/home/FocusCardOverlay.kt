@@ -1,10 +1,9 @@
 package com.kartikkhandelwal.wigglebun.ui.home
 
+import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import com.kartikkhandelwal.wigglebun.feedback.tickClickable
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,9 +68,8 @@ import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunTextStyles
 
 private val H = Dimens.Home
 
-/** Pop-in: scale 0.85 → 1 on a bouncy spring (slight overshoot, never linear). */
+/** Pop-in: scale 0.85 → 1 on [Motion.pop] (slight overshoot, never linear). */
 private const val POP_FROM_SCALE = 0.85f
-private const val POP_DAMPING = 0.6f
 
 /**
  * Full-screen dialog for [FocusCardOverlay]: covers the tab bar like the mockup and handles Back.
@@ -108,7 +106,7 @@ fun FocusCardOverlay(
 ) {
     val appear = remember { Animatable(if (animated) 0f else 1f) }
     LaunchedEffect(Unit) {
-        appear.animateTo(1f, spring(dampingRatio = POP_DAMPING, stiffness = Spring.StiffnessMediumLow))
+        appear.animateTo(1f, Motion.pop())
     }
     Box(
         modifier

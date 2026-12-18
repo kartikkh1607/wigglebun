@@ -1,5 +1,7 @@
 package com.kartikkhandelwal.wigglebun.ui.home
 
+import androidx.compose.animation.core.VisibilityThreshold
+import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import com.kartikkhandelwal.wigglebun.feedback.FeelSound
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
@@ -13,10 +15,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -129,7 +129,6 @@ import java.util.Locale
 
 /** List items stagger in this far apart (CLAUDE.md §11). */
 internal const val STAGGER_MILLIS = 40L
-private const val STAGGER_DURATION_MILLIS = 320
 private const val PROGRESS_TWEEN_MILLIS = 600
 
 // A break card turning done (D3): the check pops 0.85× → 1.12× → 1× and the icon tile gives one
@@ -141,7 +140,6 @@ private const val CHECK_POP_MILLIS = 360
 private const val TILE_BOUNCE_PEAK = 1.08f
 private const val TILE_BOUNCE_DELAY_MILLIS = 60
 private const val TILE_BOUNCE_UP_MILLIS = 120
-private const val COUNT_SLIDE_MILLIS = 250
 
 private val H = Dimens.Home
 
@@ -552,7 +550,7 @@ fun BreaksHeader(doneCount: Int, totalCount: Int, modifier: Modifier = Modifier,
 
 private fun AnimatedContentTransitionScope<Int>.countTransition(rising: Boolean): ContentTransform =
     if (rising) {
-        val spec = tween<IntOffset>(COUNT_SLIDE_MILLIS, easing = FastOutSlowInEasing)
+        val spec = Motion.quick(IntOffset.VisibilityThreshold)
         (slideInVertically(spec) { height -> height } togetherWith slideOutVertically(spec) { height -> -height })
             .using(SizeTransform(clip = true))
     } else {
@@ -667,7 +665,7 @@ internal fun rememberDonePop(signal: Int): DonePop {
             launch {
                 delay(TILE_BOUNCE_DELAY_MILLIS.toLong())
                 tile.animateTo(TILE_BOUNCE_PEAK, tween(TILE_BOUNCE_UP_MILLIS, easing = FastOutSlowInEasing))
-                tile.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+                tile.animateTo(1f, Motion.pop())
             }
         }
     }
@@ -766,7 +764,7 @@ internal fun Modifier.staggerIn(index: Int, enabled: Boolean): Modifier {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         delay(index * STAGGER_MILLIS)
-        progress.animateTo(1f, tween(STAGGER_DURATION_MILLIS, easing = FastOutSlowInEasing))
+        progress.animateTo(1f, Motion.quick())
     }
     val slide = with(LocalDensity.current) { H.StaggerSlide.toPx() }
     return graphicsLayer {

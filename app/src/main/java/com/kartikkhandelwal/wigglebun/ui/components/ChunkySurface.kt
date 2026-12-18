@@ -1,8 +1,7 @@
 package com.kartikkhandelwal.wigglebun.ui.components
 
-import androidx.compose.animation.core.Spring
+import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -64,7 +63,7 @@ internal fun ChunkySurface(
         animationSpec = if (pressedDown) {
             tween(durationMillis = 80)
         } else {
-            spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+            Motion.snappy()
         },
         label = "chunkyPress",
     )
