@@ -85,6 +85,9 @@ import com.kartikkhandelwal.wigglebun.domain.model.Mood
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkyButton
 import com.kartikkhandelwal.wigglebun.ui.components.ChunkySurface
 import com.kartikkhandelwal.wigglebun.ui.pet.bunTap
+import com.kartikkhandelwal.wigglebun.ui.pet.IdleAction
+import com.kartikkhandelwal.wigglebun.ui.pet.TapMark
+import com.kartikkhandelwal.wigglebun.ui.pet.TapMarks
 import com.kartikkhandelwal.wigglebun.ui.components.PillCard
 import com.kartikkhandelwal.wigglebun.ui.components.SparkIcon
 import com.kartikkhandelwal.wigglebun.ui.components.SparksPill
@@ -209,6 +212,10 @@ fun HomeScene(
  * The pet with its speech bubble above its head, the tail pointing at it. TalkBack reads the two
  * as one item ("Bun, energy draining from sitting. Getting sleepy… stretch with me?"): the bubble
  * says what the old mood chip said.
+ *
+ * Tapping the pet ([bunTap]) gets an answer that fits its mood ([PetTaps], [TapReaction]): a move,
+ * hearts, sparkles or z's beside its head ([TapMarks]) and a line in the bubble for
+ * [TAP_LINE_MILLIS], even while it sleeps. With "Remove animations" only the line changes.
  */
 @Composable
 private fun PetWithLine(
@@ -227,6 +234,17 @@ private fun PetWithLine(
     // The pet's eyes, in root coordinates, to turn a point on screen into a direction to look in.
     var eyesInRoot by remember { mutableStateOf(Offset.Unspecified) }
     val lookAt = lookDirection(from = eyesInRoot, to = lookAtInRoot)
+    val taps = rememberPetTaps()
+    val canTwitch = IdleAction.EarTwitch in pet.idleActions
+    // The answer's line stays a moment; a mood change ends it (it was an answer to the old mood).
+    LaunchedEffect(taps.count) {
+        if (taps.reaction != null) {
+            delay(TAP_LINE_MILLIS)
+            taps.clear()
+        }
+    }
+    LaunchedEffect(mood) { taps.clear() }
+    val said = taps.reaction?.let { stringResource(it.lineRes) } ?: line?.let { stringResource(it.textRes) }
     Layout(
         modifier = Modifier.semantics(mergeDescendants = true) {},
         content = {
@@ -237,31 +255,44 @@ private fun PetWithLine(
                 name = petName,
                 accessories = accessories,
                 lookAt = lookAt,
-                hopSignal = hopSignal,
-                sighSignal = sighSignal,
-                greetSignal = greetSignal,
+                // Home's signals and the taps' only ever go up, so their sums do too.
+                hopSignal = hopSignal + taps.hops,
+                sighSignal = sighSignal + taps.sighs,
+                greetSignal = greetSignal + taps.greets,
+                waveSignal = taps.waves,
+                cheerSignal = taps.cheers,
+                actionSignal = taps.actions,
+                action = taps.action,
                 modifier = Modifier
                     .size(H.PetWidth, H.PetHeight)
                     .onGloballyPositioned { coordinates ->
                         val size = coordinates.size
                         eyesInRoot = coordinates.localToRoot(Offset(size.width / 2f, size.height * H.PetEyesFraction))
                     }
-                    .bunTap(mood, petName, pet.voice),
+                    .bunTap(mood, petName, pet.voice, onReact = { taps.tap(mood, canTwitch) }),
             )
-            if (line != null) SpeechBubble(stringResource(line.textRes))
+            // Over the pet, under the bubble, so a mark never covers the words.
+            TapMarks(
+                key = taps.count,
+                mark = taps.reaction?.mark ?: TapMark.None,
+                zColor = pet.sleepZColor,
+            )
+            if (said != null) SpeechBubble(said)
         },
     ) { measurables, constraints ->
         val petBox = measurables[0].measure(Constraints())
+        val marks = measurables[1].measure(Constraints.fixed(petBox.width, petBox.height))
         // The mockup's width at 100%; larger fonts may use more of the screen before wrapping.
         val maxBubble = minOf(
             (H.BubbleMaxWidth * fontScale.coerceAtLeast(1f)).roundToPx(),
             constraints.maxWidth - 2 * H.BubbleSideMargin.roundToPx(),
         )
-        val bubble = measurables.getOrNull(1)?.measure(Constraints(maxWidth = maxBubble.coerceAtLeast(0)))
+        val bubble = measurables.getOrNull(2)?.measure(Constraints(maxWidth = maxBubble.coerceAtLeast(0)))
         val above = bubble?.let { (it.height - H.BubbleIntoPet.roundToPx()).coerceAtLeast(0) } ?: 0
         val width = maxOf(petBox.width, bubble?.width ?: 0)
         layout(width, above + petBox.height) {
             petBox.place((width - petBox.width) / 2, above)
+            marks.place((width - petBox.width) / 2, above)
             bubble?.place((width - bubble.width) / 2, 0)
         }
     }

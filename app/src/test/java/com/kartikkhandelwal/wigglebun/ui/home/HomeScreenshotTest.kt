@@ -3,9 +3,16 @@ package com.kartikkhandelwal.wigglebun.ui.home
 import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
+import com.kartikkhandelwal.wigglebun.ui.pet.LocalTapReactionPicker
+import com.kartikkhandelwal.wigglebun.ui.pet.TapReactionPicker
+import kotlin.random.Random
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -73,6 +80,25 @@ class HomeScreenshotTest {
     @Test fun asleepAfterNightShift() = capture("asleep_last_shift", home(HomePreviewStates.AsleepAfterNightShift))
 
     @Test fun celebrate() = capture("celebrate", home(HomePreviewStates.Celebrate))
+
+    /** Right after a tap on a happy pet: its answer in the bubble (marks and moves need animations, so they're not here). */
+    @Test
+    fun tapAnswer() {
+        composeRule.setContent {
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalTapReactionPicker provides { TapReactionPicker(Random(0)) },
+            ) { WigglebunTheme { HomeScreen(HomePreviewStates.Happy) } }
+        }
+        composeRule.waitForIdle()
+        // Hold the clock, so the answer is still up when the picture is taken.
+        composeRule.mainClock.autoAdvance = false
+        composeRule.onNodeWithText("Feeling bouncy!").performSemanticsAction(SemanticsActions.OnClick)
+        Snapshot.sendApplyNotifications()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.onRoot().captureRoboImage("home_tap_answer.png")
+    }
 
     /** No work hours set: the pet asks for them in its own voice (D4). */
     @Test fun asleepNoWorkHours() = capture("asleep_no_work_hours", home(HomePreviewStates.Asleep.copy(pill = PillState.Asleep(null))))

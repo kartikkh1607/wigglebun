@@ -32,16 +32,22 @@ private const val TILT_DEGREES = 3f
  * Taps inside the 800 ms cooldown do nothing at all, so 20 fast taps cannot pile up. With the
  * phone's "Remove animations" on there is no squash, but the haptic and the sound still happen.
  * TalkBack reads "Pet <name>".
+ *
+ * [onReact] runs for every tap the pet answers (not the ones the cooldown drops), with or without
+ * animations: Home uses it for the pet's [TapReaction].
  */
 @Composable
-fun Modifier.bunTap(mood: Mood, petName: String, voice: Float = 1f): Modifier {
+fun Modifier.bunTap(mood: Mood, petName: String, voice: Float = 1f, onReact: () -> Unit = {}): Modifier {
     val feel = LocalFeel.current
     val animate = animationsEnabled()
     val pulse = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.cd_pet_the_pet, petName)
+    val currentOnReact by rememberUpdatedState(onReact)
     val react by rememberUpdatedState {
-        if (feel.bunTap(mood, voice) && animate) {
+        val answered = feel.bunTap(mood, voice)
+        if (answered) currentOnReact()
+        if (answered && animate) {
             scope.launch {
                 pulse.snapTo(0f)
                 pulse.animateTo(0f, keyframes {

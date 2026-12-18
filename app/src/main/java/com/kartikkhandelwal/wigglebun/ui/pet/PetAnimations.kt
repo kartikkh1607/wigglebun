@@ -274,6 +274,7 @@ internal class PetMotion(
     private var waveAt = -1L
     private var cheerRequested = false
     private var cheerAt = -1L
+    private var requestedIdle: IdleAction? = null
 
     /**
      * A one-shot move is asked for or still playing (a reaction hop, a sigh, a greeting, a wave or
@@ -282,7 +283,7 @@ internal class PetMotion(
      */
     val busy: Boolean
         get() = hopRequested || sighRequested || greetRequested || waveRequested || cheerRequested ||
-            reactionHopAt >= 0 || sighAt >= 0 || greetAt >= 0 || waveAt >= 0 || cheerAt >= 0
+            requestedIdle != null || reactionHopAt >= 0 || sighAt >= 0 || greetAt >= 0 || waveAt >= 0 || cheerAt >= 0
 
     /** 0 → 1 → 0 over one breath, eased (cosine). */
     val breath: Float get() = 0.5f - 0.5f * cos(TWO_PI * breathPhase)
@@ -379,6 +380,19 @@ internal class PetMotion(
         val fitting = idleActionsFor(mood)
         val running = idleAction
         if (running != null && (posed || running !in fitting)) endIdle()
+        val requested = requestedIdle
+        if (requested != null) {
+            requestedIdle = null
+            // A tap asked for this one: it starts now (replacing a running one) if it fits the mood
+            // and this pet can do it; the next random one then waits a full gap.
+            if (!posed && requested in fitting && requested in petActions) {
+                endIdle()
+                idleAction = requested
+                lastIdleAction = requested
+                idleStartedAt = nanos
+                nextIdleAt = nanos + randomIdleGap()
+            }
+        }
         if (idleAction == null && nanos >= nextIdleAt) {
             nextIdleAt = nanos + randomIdleGap()
             if (!posed) {
@@ -512,6 +526,15 @@ internal class PetMotion(
             }
         }
         if (posed) waveAt = -1L
+    }
+
+    /**
+     * [action] on the next frame instead of waiting for the next random one (Home: the pet was
+     * tapped). Ignored when it doesn't fit the mood ([idleActionsFor]), the pet can't do it
+     * ([PetSpec.idleActions]) or a pose is shown.
+     */
+    fun requestIdleAction(action: IdleAction) {
+        requestedIdle = action
     }
 
     /** One little hop on the next frame (Home: a break card was marked done). Ignored while celebrating. */

@@ -112,6 +112,10 @@ val PetGrey = Color(0xFFE9E5DE)
 val PetPink = Color(0xFFF6A98A)
 val PetBlush = Color(0xFFF7A58B)
 
+// Tap marks over the pet's head on Home (TapMarks)
+val TapHeart = Color(0xFFF2789A)
+val TapSparkle = Sun
+
 // Collection pets (design/pets/README.md)
 val PipGreen = Color(0xFF9EDCC3)
 val PipGreenEdge = Color(0xFF7FC9AC)

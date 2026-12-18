@@ -80,6 +80,26 @@
     <string name="home_line_stiff">So stiff… walk with me?</string>
     <string name="home_line_walk">Ooh, a walk!</string>
     <string name="home_line_celebrate">Ahh, much better!</string>
+    <!-- What the pet says for a moment when it is tapped on Home (TapReaction), in its own voice; short, so the bubble stays one or two lines -->
+    <string name="tap_line_happy_giggle">Hehe, that tickles!</string>
+    <string name="tap_line_happy_wave">Hi! I\'m glad you\'re here.</string>
+    <string name="tap_line_happy_twitch">Aww, head pats!</string>
+    <string name="tap_line_happy_hop">We make a good team!</string>
+    <string name="tap_line_tickled">Hehe, okay, okay!</string>
+    <string name="tap_line_tired_yawn">Yawn… a stretch would help us.</string>
+    <string name="tap_line_tired_perk">That perked me up a bit!</string>
+    <string name="tap_line_tired_sigh">Can we stretch soon?</string>
+    <string name="tap_line_stiff_rub">Oof, my back! Walk with me?</string>
+    <string name="tap_line_stiff_sigh">Ouch… let\'s move a little?</string>
+    <string name="tap_line_stiff_stretch">A stretch sounds so good.</string>
+    <string name="tap_line_sleep_zzz">Zzz…</string>
+    <string name="tap_line_sleep_five_more">Mm… five more minutes…</string>
+    <string name="tap_line_sleep_mumble">Sleepy… see you soon…</string>
+    <string name="tap_line_hushed">Shh… sleeping…</string>
+    <string name="tap_line_walk_cheer">Keep going, we\'ve got this!</string>
+    <string name="tap_line_walk_going">This walk feels great!</string>
+    <string name="tap_line_celebrate_thanks">Thanks for moving with me!</string>
+    <string name="tap_line_celebrate_team">Look at us go!</string>
     <!-- Timer card: today's progress toward the streak goal, e.g. "Streak goal ▬▬▭ 2 of 3" and "5 days" -->
     <string name="home_streak_goal">Streak goal</string>
     <string name="home_streak_progress">%1$d of %2$d</string>
