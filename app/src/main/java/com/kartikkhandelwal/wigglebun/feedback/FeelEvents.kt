@@ -2,6 +2,12 @@ package com.kartikkhandelwal.wigglebun.feedback
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import com.kartikkhandelwal.wigglebun.ui.pet.Celebration
+import com.kartikkhandelwal.wigglebun.ui.pet.LocalCelebrationPicker
+import com.kartikkhandelwal.wigglebun.ui.pet.firstLandingSec
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.kartikkhandelwal.wigglebun.ui.motion.animationsEnabled
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -57,16 +63,31 @@ class FeelEvents {
 fun ConsumeFeel(events: Flow<FeelEvent>) {
     val feel = LocalFeel.current
     val animate = animationsEnabled()
+    val picker = LocalCelebrationPicker.current
     LaunchedEffect(events, feel) {
         events.collect { event ->
             when (event) {
                 is FeelEvent.Celebrated -> {
-                    feel.confirm()
                     feel.celebrate(event.breakKey, event.sparksGranted, event.streakMilestone)
+                    if (animate) {
+                        // The confirm lands with the pet's first touchdown, not before it jumps. The
+                        // pet picks its celebration on its first frame in CELEBRATE, so wait for it.
+                        launch {
+                            withFrameNanos { }
+                            withFrameNanos { }
+                            val kind = picker.last ?: Celebration.DoubleHop
+                            delay((kind.firstLandingSec * MILLIS_PER_SEC).toLong())
+                            feel.confirm()
+                        }
+                    } else {
+                        feel.confirm()
+                    }
                 }
                 FeelEvent.Success -> feel.confirm(FeelSound.Success)
                 is FeelEvent.Adopted -> {
-                    feel.confirm()
+                    // The confirm and the jingle both come as the filled pet jumps (at once with
+                    // "Remove animations", when there is no fill).
+                    feel.confirm(delayMillis = if (animate) event.jingleAfterMillis else 0L)
                     feel.play(FeelSound.Success, delayMillis = if (animate) event.jingleAfterMillis else 0L)
                 }
                 FeelEvent.BreakStarted -> feel.play(FeelSound.BreakStart)
@@ -77,3 +98,5 @@ fun ConsumeFeel(events: Flow<FeelEvent>) {
         }
     }
 }
+
+private const val MILLIS_PER_SEC = 1000f

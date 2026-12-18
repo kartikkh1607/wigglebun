@@ -1,5 +1,6 @@
 package com.kartikkhandelwal.wigglebun.ui.collection
 
+import com.kartikkhandelwal.wigglebun.feedback.LocalFeel
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.drawBehind
@@ -89,6 +90,7 @@ private val AccessoryId.blurbRes: Int
  */
 @Composable
 internal fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) -> Unit, modifier: Modifier = Modifier) {
+    val feel = LocalFeel.current
     Row(
         modifier
             .fillMaxWidth()
@@ -107,7 +109,14 @@ internal fun CollectionTabs(selected: CollectionTab, onSelect: (CollectionTab) -
                     .fillMaxHeight()
                     .clip(WigglebunShapes.Pill)
                     .then(if (isSelected) Modifier.drawBehind { drawSelectedTab() } else Modifier)
-                    .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
+                    .selectable(
+                        selected = isSelected,
+                        role = Role.Tab,
+                        onClick = {
+                            if (!isSelected) feel.segment() // like the tab bar: re-tapping the open half changes nothing
+                            onSelect(tab)
+                        },
+                    )
                     .padding(bottom = if (isSelected) C.TabSelectedEdge else 0.dp),
                 contentAlignment = Alignment.Center,
             ) {

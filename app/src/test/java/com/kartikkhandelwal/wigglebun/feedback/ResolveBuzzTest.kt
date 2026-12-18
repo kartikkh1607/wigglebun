@@ -6,7 +6,7 @@ import org.junit.Test
 /** Which haptic a buzz becomes on a phone that can't (or can) play the tick effects. */
 class ResolveBuzzTest {
 
-    private val needTickEffect = listOf(Buzz.ToggleOn, Buzz.ToggleOff, Buzz.Segment)
+    private val needTickEffect = listOf(Buzz.ToggleOn, Buzz.ToggleOff, Buzz.Segment, Buzz.FrequentTick)
 
     @Test
     fun togglesAndSegmentTicksFallBackToTheLightTickWhenUnsupported() {

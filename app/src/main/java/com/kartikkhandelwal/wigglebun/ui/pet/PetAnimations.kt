@@ -40,6 +40,20 @@ private const val BIG_HOP_STRETCH = 1.6f
 /** The ways a pet celebrates a break (A7). Every one lands before CELEBRATE's 3 s are up. */
 enum class Celebration { DoubleHop, Spin, Wave, BigHop }
 
+/** Where a hop touches down on its own clock: crouch, launch and fall are over by here (see `hop`). */
+private const val LANDING_U = 0.70f
+
+/**
+ * Seconds from the start of this celebration to its first touchdown. The break's confirm haptic
+ * fires then, so the buzz lands with the pet instead of before it jumps (motion PR 3).
+ */
+val Celebration.firstLandingSec: Float
+    get() = when (this) {
+        Celebration.DoubleHop, Celebration.Wave -> LANDING_U
+        Celebration.Spin -> LANDING_U * SPIN_STRETCH
+        Celebration.BigHop -> LANDING_U * BIG_HOP_STRETCH
+    }
+
 /**
  * Picks the next [Celebration] at random, never the one picked last time. [Shared] remembers the
  * last pick for the whole app, so two breaks in a row look different even on different screens.
