@@ -118,8 +118,10 @@ fun WigglebunNavHost(
         NavHost(
             navController = navController,
             startDestination = HomeRoute,
-            enterTransition = navFadeIn,
-            exitTransition = navFadeOut,
+            enterTransition = appEnter,
+            exitTransition = appExit,
+            popEnterTransition = appPopEnter,
+            popExitTransition = appPopExit,
             // Edge-to-edge: screens handle the status bar themselves (Home's scene runs under it).
             modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
         ) {
