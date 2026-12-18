@@ -1,5 +1,6 @@
 package com.kartikkhandelwal.wigglebun.ui.breaksession
 
+import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import com.kartikkhandelwal.wigglebun.ui.motion.animationsEnabled
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.setValue
@@ -9,8 +10,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
 import com.kartikkhandelwal.wigglebun.feedback.FeelSound
@@ -218,7 +217,7 @@ internal fun rememberRingPulse(stepEnds: Int): () -> Float {
         if (!animate) return@LaunchedEffect
         pulse.snapTo(1f)
         pulse.animateTo(S.RingPulseScale, tween(RING_PULSE_UP_MILLIS, easing = FastOutSlowInEasing))
-        pulse.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+        pulse.animateTo(1f, Motion.pop())
     }
     return { pulse.value }
 }

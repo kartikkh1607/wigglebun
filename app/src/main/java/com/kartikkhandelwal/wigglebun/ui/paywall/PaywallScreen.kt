@@ -1,11 +1,11 @@
 package com.kartikkhandelwal.wigglebun.ui.paywall
 
+import com.kartikkhandelwal.wigglebun.ui.motion.Motion
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import java.time.DayOfWeek
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
@@ -469,7 +469,7 @@ private fun PlanCard(option: PlanOption, selected: Boolean, enabled: Boolean, on
     // recomposition per frame; with "Remove animations" the spring lands at once.
     val lift = animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        animationSpec = Motion.pop(),
         label = "planLift",
     )
     val liftPx = with(LocalDensity.current) { D.PlanLift.toPx() }
