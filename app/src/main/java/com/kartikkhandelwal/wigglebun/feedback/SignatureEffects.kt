@@ -1,5 +1,6 @@
 package com.kartikkhandelwal.wigglebun.feedback
 
+import android.annotation.SuppressLint
 import android.media.AudioAttributes
 import android.os.Build
 import android.os.VibrationAttributes
@@ -11,9 +12,12 @@ import androidx.annotation.RequiresApi
 @RequiresApi(Build.VERSION_CODES.S)
 internal object SignatureEffects {
 
+    // Lint can't follow the ids through Primitive.id(), which only ever returns PRIMITIVE_* constants.
+    @SuppressLint("WrongConstant")
     fun supported(vibrator: Vibrator, signature: Signature): Boolean =
         vibrator.areAllPrimitivesSupported(*signature.steps.map { it.primitive.id() }.toIntArray())
 
+    @SuppressLint("WrongConstant") // as above: ids come from Primitive.id()
     fun play(vibrator: Vibrator, signature: Signature) {
         val composition = VibrationEffect.startComposition()
         signature.steps.forEach { composition.addPrimitive(it.primitive.id(), it.scale, it.delayMillis) }
