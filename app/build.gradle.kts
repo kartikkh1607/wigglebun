@@ -165,8 +165,9 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
 
-    // Activity Recognition Transition API (CLAUDE.md §3).
+    // Activity Recognition Transition API (CLAUDE.md §3), and Task.await() for its calls.
     implementation(libs.play.services.location)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     // Home-screen widget (CLAUDE.md §8) and its 15-minute refresh.
     implementation(libs.androidx.glance.appwidget)
