@@ -131,6 +131,18 @@ class PetViewScreenshotTest {
         composeRule.onRoot().captureRoboImage("pet_mood_moments_$name.png")
     }
 
+    /** Tapping the pet on Home: hearts, a tickle's burst of hearts, sparkles and z's, mid-way through. */
+    @Test fun tapMarksBun() = captureTapMarks(PetSpecs.Bun, "bun")
+
+    @Test fun tapMarksComet() = captureTapMarks(PetSpecs.Comet, "comet")
+
+    private fun captureTapMarks(spec: PetSpec, name: String) {
+        composeRule.setContent {
+            CompositionLocalProvider(LocalInspectionMode provides true) { PetTapMarksPreview(spec) }
+        }
+        composeRule.onRoot().captureRoboImage("pet_tap_marks_$name.png")
+    }
+
     /** Home reactions (A5): eyes on a pressed card down-left, down, down-right, then mid-hop. */
     @Test fun homeReactionsBun() = captureReactions(PetSpecs.Bun, "bun")
 

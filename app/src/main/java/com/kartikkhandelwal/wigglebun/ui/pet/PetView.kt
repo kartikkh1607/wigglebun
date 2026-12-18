@@ -93,6 +93,12 @@ fun PetView(
     /** Each increase: one cheer, arms up with ^ ^ eyes for 0.7 s ([PetMotion.requestCheer]). Animated pets only. */
     cheerSignal: Int = 0,
     /**
+     * Each increase: [action] now, instead of waiting for the next random idle action
+     * ([PetMotion.requestIdleAction]; Home, the pet was tapped). Animated pets only.
+     */
+    actionSignal: Int = 0,
+    action: IdleAction? = null,
+    /**
      * False: no breathing, blinking or idle actions. Frames run only while a one-shot move from a
      * signal plays, then the pet holds its still pose (Settings, D2: no frame loop on a screen
      * people open briefly).
@@ -155,6 +161,11 @@ fun PetView(
         if (cheerSignal > cheeredFor && animated) motion.requestCheer()
         cheeredFor = cheerSignal
     }
+    var actedFor by remember { mutableIntStateOf(actionSignal) }
+    LaunchedEffect(actionSignal) {
+        if (actionSignal > actedFor && animated && action != null) motion.requestIdleAction(action)
+        actedFor = actionSignal
+    }
     if (animated && idle) {
         LaunchedEffect(motion) {
             // One callback instance for the whole loop, so no per-frame lambda allocation.
@@ -168,7 +179,7 @@ fun PetView(
     } else if (animated) {
         // No idle loop: frames run only while a move asked for by a signal plays (the requests
         // above run first), then stop with the pet back in its still pose.
-        val requests = hopSignal + sighSignal + greetSignal + waveSignal + cheerSignal
+        val requests = hopSignal + sighSignal + greetSignal + waveSignal + cheerSignal + actionSignal
         LaunchedEffect(motion, requests) {
             val onFrame: (Long) -> Unit = { nanos ->
                 motion.step(nanos, currentMood, currentMood.spec(), currentActions, currentPosed, currentLookAt, idle = false)

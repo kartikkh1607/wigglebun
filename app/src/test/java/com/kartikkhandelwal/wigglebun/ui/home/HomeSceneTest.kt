@@ -8,7 +8,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import com.kartikkhandelwal.wigglebun.ui.pet.LocalTapReactionPicker
+import com.kartikkhandelwal.wigglebun.ui.pet.TapReactionPicker
+import kotlin.random.Random
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kartikkhandelwal.wigglebun.ui.theme.WigglebunTheme
 import org.junit.Assert.assertEquals
@@ -26,7 +32,46 @@ class HomeSceneTest {
     val composeRule = createComposeRule()
 
     private fun show(state: HomeUiState) = composeRule.setContent {
-        CompositionLocalProvider(LocalInspectionMode provides true) { WigglebunTheme { HomeScreen(state) } }
+        CompositionLocalProvider(
+            LocalInspectionMode provides true,
+            // Always the mood's first answer, so the line after a tap is known.
+            LocalTapReactionPicker provides { TapReactionPicker(FirstPick) },
+        ) { WigglebunTheme { HomeScreen(state) } }
+    }
+
+    /** A Random whose every pick is the first choice. */
+    private object FirstPick : Random() {
+        override fun nextBits(bitCount: Int): Int = 0
+    }
+
+    private fun tapPet(node: SemanticsNodeInteraction) {
+        composeRule.waitForIdle()
+        composeRule.mainClock.autoAdvance = false
+        node.performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.mainClock.advanceTimeByFrame()
+        composeRule.mainClock.advanceTimeByFrame()
+    }
+
+    private fun shown(text: String): Int = composeRule.onAllNodesWithText(text).fetchSemanticsNodes().size
+
+    @Test
+    fun aTapGetsAnAnswerInTheBubbleThenTheMoodsLineComesBack() {
+        show(HomePreviewStates.Tired)
+        tapPet(composeRule.onNodeWithText("Getting sleepy… stretch with me?"))
+        assertEquals(1, shown("Yawn… a stretch would help us."))
+        assertEquals(0, shown("Getting sleepy… stretch with me?"))
+        composeRule.mainClock.advanceTimeBy(TAP_LINE_MILLIS + 200)
+        assertEquals(0, shown("Yawn… a stretch would help us."))
+        assertEquals(1, shown("Getting sleepy… stretch with me?"))
+    }
+
+    @Test
+    fun aSleepingPetMumblesInABubbleForAMoment() {
+        show(HomePreviewStates.Asleep)
+        tapPet(composeRule.onNodeWithContentDescription("Bun, sleeping"))
+        assertEquals(1, shown("Zzz…"))
+        composeRule.mainClock.advanceTimeBy(TAP_LINE_MILLIS + 200)
+        assertEquals(0, shown("Zzz…"))
     }
 
     @Test
