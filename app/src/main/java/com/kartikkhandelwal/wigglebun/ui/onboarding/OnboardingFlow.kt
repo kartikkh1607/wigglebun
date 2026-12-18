@@ -26,8 +26,10 @@ import com.kartikkhandelwal.wigglebun.domain.model.limitPetNameInput
 import com.kartikkhandelwal.wigglebun.domain.sitting.SittingSettings
 import com.kartikkhandelwal.wigglebun.ui.breaksession.BreakSessionScreenRoute
 import com.kartikkhandelwal.wigglebun.ui.navigation.BreakSessionRoute
-import com.kartikkhandelwal.wigglebun.ui.navigation.navFadeIn
-import com.kartikkhandelwal.wigglebun.ui.navigation.navFadeOut
+import com.kartikkhandelwal.wigglebun.ui.navigation.stepEnter
+import com.kartikkhandelwal.wigglebun.ui.navigation.stepExit
+import com.kartikkhandelwal.wigglebun.ui.navigation.stepPopEnter
+import com.kartikkhandelwal.wigglebun.ui.navigation.stepPopExit
 import com.kartikkhandelwal.wigglebun.ui.paywall.PaywallScreenRoute
 import com.kartikkhandelwal.wigglebun.ui.pet.PetSpecs
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -223,7 +225,14 @@ fun OnboardingFlow(
     val petName = cleanPetName(nameDraft) ?: defaultName
     // The reminders step is offered once per onboarding: answered or "Not now", it isn't shown again.
     var notifyOffered by rememberSaveable { mutableStateOf(false) }
-    NavHost(navController = navController, startDestination = WakeUpRoute, enterTransition = navFadeIn, exitTransition = navFadeOut) {
+    NavHost(
+        navController = navController,
+        startDestination = WakeUpRoute,
+        enterTransition = stepEnter,
+        exitTransition = stepExit,
+        popEnterTransition = stepPopEnter,
+        popExitTransition = stepPopExit,
+    ) {
         composable<WakeUpRoute> {
             val next = dropUnlessResumed { navController.navigate(NamePetRoute) { launchSingleTop = true } }
             WakeUpScreenRoute(onContinue = next, onSkip = next)
